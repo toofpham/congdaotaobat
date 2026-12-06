@@ -6,21 +6,15 @@ export default function Layout() {
   const location = useLocation();
   const session = JSON.parse(localStorage.getItem("cdt_session") || "null");
   const [installPrompt, setInstallPrompt] = useState(null);
-  const [appInstalled, setAppInstalled] = useState(false);
   const [showInstallGuide, setShowInstallGuide] = useState(false);
 
   useEffect(() => {
-    if (window.matchMedia("(display-mode: standalone)").matches) {
-      setAppInstalled(true);
-    }
-
     const handleBeforeInstallPrompt = (event) => {
       event.preventDefault();
       setInstallPrompt(event);
     };
     const handleAppInstalled = () => {
       setInstallPrompt(null);
-      setAppInstalled(true);
     };
 
     window.addEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
@@ -160,11 +154,6 @@ export default function Layout() {
               >
                 <i className="fa-solid fa-download"></i>
               </button>
-              {appInstalled && (
-                <span className="app-installed-icon" title="Đã cài đặt ứng dụng">
-                  <i className="fa-solid fa-circle-check"></i>
-                </span>
-              )}
               {/* NÚT CHUYỂN CHẾ ĐỘ TRẮNG / ĐEN */}
               <button
                 type="button"
