@@ -4,7 +4,7 @@ import { Html5Qrcode } from "html5-qrcode";
 import { diemDanhBangMa } from "../../firebase/dbService";
 
 export default function AdminQuetQRPage() {
-  const session = JSON.parse(localStorage.getItem("cdt_session"));
+  const session = JSON.parse(localStorage.getItem("cdt_session") || "null");
   const homNay = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Ho_Chi_Minh" });
   const [ngayDiemDanh, setNgayDiemDanh] = useState(homNay);
   const [maNhapTay, setMaNhapTay] = useState("");

@@ -2,7 +2,7 @@ import React from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import Layout from "./components/Layout";
 import TrangNhapMa from "./pages/TrangNhapMa";
-// import TrangThieuNhi from "./pages/TrangThieuNhi";
+import TrangThieuNhi from "./pages/TrangThieuNhi";
 // import TrangGiaoLyVien from "./pages/TrangGiaoLyVien";
 import AdminExcelPage from "./pages/admin/AdminExcelPage";
 import AdminQuetQRPage from "./pages/admin/AdminQuetQRPage";
@@ -30,11 +30,11 @@ export default function App() {
           <Route path="/" element={<PublicRoute><TrangNhapMa /></PublicRoute>} />
 
           {/* ẨN TẠM THỜI TN & GLV */}
-          {/* <Route
+          <Route
             path="/thieu-nhi"
             element={<ProtectedRoute allowRole="TN"><TrangThieuNhi /></ProtectedRoute>}
           />
-          <Route
+          {/* <Route
             path="/giao-ly-vien"
             element={<ProtectedRoute allowRole="GLV"><TrangGiaoLyVien /></ProtectedRoute>}
           /> */}
