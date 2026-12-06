@@ -1,0 +1,26 @@
+{
+  "name": "Cổng Đào Tạo - Giáo Xứ Bình An Thượng",
+  "short_name": "Cổng Đào Tạo",
+  "id": "/",
+  "description": "Điểm danh và tra cứu học tập",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#F1F5F9",
+  "theme_color": "#DC2626",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
