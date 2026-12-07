@@ -5,6 +5,9 @@ export default function Layout() {
   const navigate = useNavigate();
   const location = useLocation();
   const session = JSON.parse(localStorage.getItem("cdt_session") || "null");
+  const hasSidebar = Boolean(
+    session && session.role !== "TN" && session.vai_tro !== "TN"
+  );
   const [installPrompt, setInstallPrompt] = useState(null);
   const [showInstallGuide, setShowInstallGuide] = useState(false);
 
@@ -58,7 +61,7 @@ export default function Layout() {
   return (
     <div>
       {/* SIDEBAR TRÁI CỐ ĐỊNH TRÊN MÁY TÍNH */}
-      {session && (
+      {hasSidebar && (
         <aside className="sidebar">
             <div className="sidebar-brand">
             <img src="/logo.png" alt="Logo Xứ Đoàn" />
@@ -122,7 +125,7 @@ export default function Layout() {
       )}
 
       {/* KHUNG PHẢI */}
-      <div className="main-content" style={{ marginLeft: session ? undefined : 0 }}>
+      <div className="main-content" style={{ marginLeft: hasSidebar ? undefined : 0 }}>
         {!session && (
           <button
             type="button"
@@ -136,6 +139,16 @@ export default function Layout() {
 
         {session && (
           <header className="header">
+            {session.role === "TN" && (
+              <div className="desktop-header-brand">
+                <img src="/logo.png" alt="Logo Xứ Đoàn" />
+                <div>
+                  <div className="desktop-brand-title">XỨ ĐOÀN CÁC THÁNH TỬ ĐẠO VIỆT NAM</div>
+                  <div className="desktop-brand-sub">GIÁO XỨ BÌNH AN THƯỢNG</div>
+                </div>
+              </div>
+            )}
+
             {/* TRÊN ĐIỆN THOẠI: HIỆN LOGO + TÊN XỨ ĐOÀN */}
            <div className="mobile-header-brand">
             <img src="/logo.png" alt="Logo Xứ Đoàn" />

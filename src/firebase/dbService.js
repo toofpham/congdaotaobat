@@ -58,9 +58,9 @@ export async function xacThucBangMa(maCaNhan, maBaoMatLop2) {
       const tvSnap = await getDoc(doc(db, "thanh_vien", ma));
       const tvData = tvSnap.exists() ? tvSnap.data() : {};
       return {
+        ...tvData,
         role: "GLV",
         ma,
-        ...tvData,
         lop_phu_trach: pqData.lop_phu_trach,
         ma_xac_nhan_lop: ma2
       };
@@ -72,7 +72,7 @@ export async function xacThucBangMa(maCaNhan, maBaoMatLop2) {
   if (!tvSnap.exists()) {
     throw new Error("Không tìm thấy mã định danh này trong hệ thống!");
   }
-  return { role: "TN", ma, ...tvSnap.data() };
+  return { ...tvSnap.data(), role: "TN", ma };
 }
 
 // 3. Lấy khung lịch Chúa Nhật năm học

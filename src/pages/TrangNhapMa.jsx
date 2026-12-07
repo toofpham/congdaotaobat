@@ -27,11 +27,18 @@ export default function TrangNhapMa() {
       }
 
       const userData = await xacThucBangMa(maClean, maLop2);
-      localStorage.setItem("cdt_session", JSON.stringify(userData));
+      const role = userData.role || userData.vai_tro;
+      if (!role) throw new Error("Không xác định được vai trò của tài khoản.");
+      const pathByRole = {
+        TN: "/thieu-nhi",
+        GLV: "/giao-ly-vien",
+        ADMIN: "/admin"
+      };
+      const destination = pathByRole[role];
+      if (!destination) throw new Error("Vai trò tài khoản không hợp lệ.");
 
-      if (userData.role === "TN") navigate("/thieu-nhi", { replace: true });
-      else if (userData.role === "GLV") navigate("/giao-ly-vien", { replace: true });
-      else if (userData.role === "ADMIN") navigate("/admin", { replace: true });
+      localStorage.setItem("cdt_session", JSON.stringify({ ...userData, role }));
+      navigate(destination, { replace: true });
     } catch (err) {
       Swal.fire("Không thể truy cập", err.message, "error");
     } finally {

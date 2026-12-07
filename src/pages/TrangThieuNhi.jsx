@@ -270,35 +270,30 @@ export default function TrangThieuNhi() {
   };
 
   return (
-    <div>
+    <div className="tn-page">
       {/* 1. HỒ SƠ THIẾU NHI */}
-      <div className="content-card">
-        <span className="badge-role badge-tn" style={{ marginBottom: "8px", display: "inline-block" }}>
+      <div className="content-card tn-profile-card">
+        <span className="badge-role badge-tn tn-profile-badge">
           Thiếu Nhi • Niên Khóa {tenNamHoc}
         </span>
-        <h2 style={{ fontSize: "22px", fontWeight: 800, color: "var(--text-primary)", margin: "4px 0 12px" }}>
+        <h2 className="tn-profile-name">
           {thongTin.ten_thanh} {thongTin.ho_ten}
         </h2>
-        <div
-          style={{
-            display: "flex",
-            gap: "24px",
-            flexWrap: "wrap",
-            fontSize: "14px",
-            color: "var(--text-secondary)"
-          }}
-        >
+        <div className="tn-profile-meta">
           <div>
-            <i className="fa-solid fa-id-card" style={{ width: "20px", color: "var(--primary-color)" }}></i>
-            Mã định danh: <strong style={{ color: "var(--primary-color)" }}>{thongTin.ma_so}</strong>
+            <i className="fa-solid fa-id-card tn-meta-icon" aria-hidden="true"></i>
+            <span>Mã định danh:</span>
+            <strong className="tn-member-code">{thongTin.ma_so}</strong>
           </div>
           <div>
-            <i className="fa-solid fa-users-rectangle" style={{ width: "20px", color: "var(--primary-color)" }}></i>
-            Lớp giáo lý: <strong style={{ color: "var(--text-primary)" }}>{thongTin.ten_lop || "Chưa phân lớp"}</strong>
+            <i className="fa-solid fa-users-rectangle tn-meta-icon" aria-hidden="true"></i>
+            <span>Lớp giáo lý:</span>
+            <strong>{thongTin.ten_lop || "Chưa phân lớp"}</strong>
           </div>
           <div>
-            <i className="fa-solid fa-cake-candles" style={{ width: "20px", color: "var(--primary-color)" }}></i>
-            Năm sinh: <strong style={{ color: "var(--text-primary)" }}>{thongTin.nam_sinh || "-"}</strong>
+            <i className="fa-solid fa-cake-candles tn-meta-icon" aria-hidden="true"></i>
+            <span>Năm sinh:</span>
+            <strong>{thongTin.nam_sinh || "-"}</strong>
           </div>
         </div>
       </div>
@@ -331,10 +326,10 @@ export default function TrangThieuNhi() {
       {/* 3. BẢNG ĐIỂM GIÁO LÝ */}
       <div className="content-card">
         <h3 className="section-title">
-          <i className="fa-solid fa-graduation-cap" style={{ color: "var(--primary-color)" }}></i>
+          <i className="fa-solid fa-graduation-cap tn-section-icon" aria-hidden="true"></i>
           Kết Quả Học Tập Giáo Lý
         </h3>
-        <div style={{ overflowX: "auto" }}>
+        <div className="tn-table-scroll">
           <table className="data-table">
             <thead>
               <tr>
@@ -360,19 +355,9 @@ export default function TrangThieuNhi() {
 
       {/* 4. LƯỚI THẺ ĐIỂM DANH CHÚA NHẬT */}
       <div className="content-card">
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: "10px",
-            flexWrap: "wrap",
-            paddingBottom: "14px",
-            marginBottom: "18px",
-            borderBottom: "1px solid var(--border-color)"
-          }}
-        >
-          <span style={{ fontSize: "13px", fontWeight: 600, color: "var(--text-secondary)", marginRight: "4px" }}>
-            <i className="fa-solid fa-filter" style={{ marginRight: "6px" }}></i>
+        <div className="tn-filter-bar">
+          <span className="tn-filter-label">
+            <i className="fa-solid fa-filter" aria-hidden="true"></i>
             Lọc:
           </span>
 
@@ -387,17 +372,8 @@ export default function TrangThieuNhi() {
                 key={tab.id}
                 type="button"
                 onClick={() => setBoLocTrangThai(tab.id)}
-                style={{
-                  padding: "6px 14px",
-                  borderRadius: "999px",
-                  border: active ? "1px solid #dc2626" : "1px solid transparent",
-                  backgroundColor: active ? "#dc2626" : "transparent",
-                  color: active ? "#ffffff" : "var(--text-primary)",
-                  fontSize: "13px",
-                  fontWeight: 700,
-                  cursor: "pointer",
-                  transition: "all 0.15s ease"
-                }}
+                className={`tn-filter-button${active ? " active" : ""}`}
+                aria-pressed={active}
               >
                 {tab.label}
               </button>
@@ -410,13 +386,7 @@ export default function TrangThieuNhi() {
             Không có buổi Chúa Nhật nào thuộc mục này.
           </div>
         ) : (
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fill, minmax(132px, 1fr))",
-              gap: "12px"
-            }}
-          >
+          <div className="tn-attendance-grid">
             {danhSachLoc.map((the) => {
               const st = styleTheoTrangThai[the.trangThai];
               const laChuaHoc = the.trangThai === "CHUA_HOC";
@@ -425,79 +395,30 @@ export default function TrangThieuNhi() {
                 <div
                   key={the.key}
                   title={the.ghiChuLe || st.label}
+                  className="tn-attendance-card"
                   style={{
-                    backgroundColor: st.bg,
-                    border: `1.5px solid ${st.border}`,
-                    borderRadius: "14px",
-                    padding: "12px 8px",
-                    textAlign: "center",
-                    display: "flex",
-                    flexDirection: "column",
-                    justifyContent: "center",
-                    alignItems: "center",
-                    minHeight: "98px"
+                    "--tn-status-bg": st.bg,
+                    "--tn-status-border": st.border,
+                    "--tn-status-title": st.titleColor,
+                    "--tn-status-dot": st.dotColor,
+                    "--tn-status-color": st.statusColor
                   }}
                 >
-                  <div
-                    style={{
-                      fontSize: "10px",
-                      fontWeight: 800,
-                      letterSpacing: "0.4px",
-                      color: st.titleColor,
-                      textTransform: "uppercase",
-                      marginBottom: "4px"
-                    }}
-                  >
+                  <div className="tn-attendance-label">
                     CHÚA NHẬT
                   </div>
 
-                  <div
-                    style={{
-                      fontSize: "14px",
-                      fontWeight: 800,
-                      color: laChuaHoc ? "var(--text-primary)" : "#0f172a",
-                      marginBottom: "6px"
-                    }}
-                  >
+                  <div className={`tn-attendance-date${laChuaHoc ? " upcoming" : ""}`}>
                     {the.ngayHienThi}
                   </div>
 
-                  <div
-                    style={{
-                      display: "inline-flex",
-                      alignItems: "center",
-                      gap: "5px",
-                      fontSize: "12px",
-                      fontWeight: 700,
-                      color: st.statusColor
-                    }}
-                  >
-                    <span
-                      style={{
-                        width: "7px",
-                        height: "7px",
-                        borderRadius: "50%",
-                        backgroundColor: st.dotColor,
-                        display: "inline-block"
-                      }}
-                    ></span>
+                  <div className="tn-attendance-status">
+                    <span></span>
                     <span>{st.label}</span>
                   </div>
 
                   {the.trangThai === "NGHI_LE" && the.ghiChuLe && (
-                    <div
-                      style={{
-                        marginTop: "4px",
-                        fontSize: "10px",
-                        fontWeight: 600,
-                        color: "#5b21b6",
-                        maxWidth: "100%",
-                        whiteSpace: "nowrap",
-                        overflow: "hidden",
-                        textOverflow: "ellipsis",
-                        padding: "0 4px"
-                      }}
-                    >
+                    <div className="tn-holiday-note">
                       {the.ghiChuLe}
                     </div>
                   )}
