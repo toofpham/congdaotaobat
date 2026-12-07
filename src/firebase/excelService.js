@@ -7,9 +7,12 @@ import {
   updateDoc,
   deleteDoc,
   query,
-  where
+  where,
+  writeBatch
 } from "firebase/firestore";
 import { db } from "./config";
+import { chuanHoaDanhSachLop } from "../utils/danhSachLop";
+import { tinhDiemTongKet } from "../utils/diemSo";
 
 const chuanHoaKey = (str) =>
   String(str || "")
@@ -17,20 +20,64 @@ const chuanHoaKey = (str) =>
     .toUpperCase()
     .replace(/\s+/g, " ");
 
-const trichXuatNamSinh = (val) => {
-  if (!val) return "";
-  if (val instanceof Date && !isNaN(val)) {
-    return String(val.getFullYear());
+// Bù lại số 0 ở đầu nếu Excel tự động cắt mất (VD: 31001 -> 031001)
+const chuanHoaMaSo6KyTu = (rawMa) => {
+  const s = String(rawMa || "").trim().toUpperCase();
+  if (!s || s === "#NAME?" || s === "UNDEFINED") return "";
+  if (/^\d{1,5}$/.test(s)) {
+    return s.padStart(6, "0");
   }
+  return s;
+};
+
+// Phân tích linh hoạt: chỉ năm (2016) HOẶC đầy đủ ngày/tháng/năm (15/08/2016, Date Excel...)
+const phanTichNgayVaNamSinh = (val) => {
+  if (!val) return { namSinh: "", ngaySinh: "" };
+
+  // 1. Đối tượng Date của Excel (cellDates: true)
+  if (val instanceof Date && !isNaN(val)) {
+    const d = String(val.getDate()).padStart(2, "0");
+    const m = String(val.getMonth() + 1).padStart(2, "0");
+    const y = String(val.getFullYear());
+    return { namSinh: y, ngaySinh: `${d}/${m}/${y}` };
+  }
+
+  // 2. Số serial Excel hoặc số năm 4 chữ số
   if (typeof val === "number") {
     if (val > 30000) {
       const date = new Date(Math.round((val - 25569) * 86400 * 1000));
-      return String(date.getFullYear());
+      const d = String(date.getUTCDate()).padStart(2, "0");
+      const m = String(date.getUTCMonth() + 1).padStart(2, "0");
+      const y = String(date.getUTCFullYear());
+      return { namSinh: y, ngaySinh: `${d}/${m}/${y}` };
     }
-    return String(val).slice(0, 4);
+    const y = String(val).slice(0, 4);
+    return { namSinh: y, ngaySinh: "" };
   }
-  const match = String(val).match(/(19|20)\d{2}/);
-  return match ? match[0] : "";
+
+  const str = String(val).trim();
+
+  // 3. Dạng DD/MM/YYYY hoặc DD-MM-YYYY
+  const matchVN = str.match(/^(\d{1,2})[/-](\d{1,2})[/-]((19|20)\d{2})$/);
+  if (matchVN) {
+    const d = matchVN[1].padStart(2, "0");
+    const m = matchVN[2].padStart(2, "0");
+    const y = matchVN[3];
+    return { namSinh: y, ngaySinh: `${d}/${m}/${y}` };
+  }
+
+  // 4. Dạng YYYY-MM-DD
+  const matchISO = str.match(/^((19|20)\d{2})[/-](\d{1,2})[/-](\d{1,2})$/);
+  if (matchISO) {
+    const y = matchISO[1];
+    const m = matchISO[3].padStart(2, "0");
+    const d = matchISO[4].padStart(2, "0");
+    return { namSinh: y, ngaySinh: `${d}/${m}/${y}` };
+  }
+
+  // 5. Chỉ có năm sinh (VD: "2016")
+  const matchNam = str.match(/(19|20)\d{2}/);
+  return { namSinh: matchNam ? matchNam[0] : "", ngaySinh: "" };
 };
 
 const taoMaSoTuDong = (namSinh, gioiTinh, tapMaDaTonTai) => {
@@ -107,13 +154,13 @@ export async function importExcelThieuNhi(file) {
 
   snapHienTai.forEach((d) => {
     const data = d.data();
-    if (data.ma_so) tapMaDaTonTai.add(String(data.ma_so));
+    if (data.ma_so) tapMaDaTonTai.add(chuanHoaMaSo6KyTu(data.ma_so));
     if (typeof data.thu_tu_nhap === "number" && data.thu_tu_nhap > thuTuHienTai) {
       thuTuHienTai = data.thu_tu_nhap;
     }
     if (data.ho_ten) {
       const key = `${String(data.ten_thanh || "").trim().toLowerCase()}|${String(data.ho_ten).trim().toLowerCase()}|${data.nam_sinh || ""}`;
-      mapTenThanhNamSinh.set(key, String(data.ma_so));
+      mapTenThanhNamSinh.set(key, chuanHoaMaSo6KyTu(data.ma_so));
     }
   });
 
@@ -134,11 +181,13 @@ export async function importExcelThieuNhi(file) {
 
       thuTuHienTai++;
       const tenThanh = String(row["TÊN THÁNH"] || "").trim();
-      const namSinh = trichXuatNamSinh(row["NĂM SINH"] || row["NGÀY SINH"]);
+      const rawNgaySinh =
+        row["NGÀY SINH"] || row["NGÀY THÁNG NĂM SINH"] || row["NĂM SINH"] || row["NAM SINH"];
+      const { namSinh, ngaySinh } = phanTichNgayVaNamSinh(rawNgaySinh);
       const gioiTinh = String(row["GIỚI TÍNH"] || "").trim();
 
-      let maSo = String(row["MÃ SỐ"] || row["MA SO"] || "").trim().toUpperCase();
-      if (!maSo || maSo === "#NAME?" || maSo === "UNDEFINED") {
+      let maSo = chuanHoaMaSo6KyTu(row["MÃ SỐ"] || row["MA SO"]);
+      if (!maSo) {
         const keyCheck = `${tenThanh.toLowerCase()}|${hoTen.toLowerCase()}|${namSinh}`;
         if (mapTenThanhNamSinh.has(keyCheck)) {
           maSo = mapTenThanhNamSinh.get(keyCheck);
@@ -157,6 +206,7 @@ export async function importExcelThieuNhi(file) {
         ten_thanh: tenThanh,
         ho_ten: hoTen,
         nam_sinh: namSinh,
+        ngay_sinh: ngaySinh,
         gioi_tinh: gioiTinh,
         ten_lop: tenLop,
         ten_thanh_cha: String(row["TÊN THÁNH CHA"] || "").trim(),
@@ -186,7 +236,7 @@ export async function importExcelGiaoLyVien(file) {
   let thuTuHienTai = 0;
   snapHienTai.forEach((d) => {
     const data = d.data();
-    if (data.ma_so) tapMaDaTonTai.add(String(data.ma_so));
+    if (data.ma_so) tapMaDaTonTai.add(chuanHoaMaSo6KyTu(data.ma_so));
     if (typeof data.thu_tu_nhap === "number" && data.thu_tu_nhap > thuTuHienTai) {
       thuTuHienTai = data.thu_tu_nhap;
     }
@@ -203,20 +253,20 @@ export async function importExcelGiaoLyVien(file) {
 
       thuTuHienTai++;
       const tenThanh = String(row["TÊN THÁNH"] || "").trim();
-      const namSinh = trichXuatNamSinh(row["NĂM SINH"] || row["NGÀY SINH"]);
+      const rawNgaySinh =
+        row["NGÀY SINH"] || row["NGÀY THÁNG NĂM SINH"] || row["NĂM SINH"] || row["NAM SINH"];
+      const { namSinh, ngaySinh } = phanTichNgayVaNamSinh(rawNgaySinh);
       const gioiTinh = String(row["GIỚI TÍNH"] || "").trim();
 
-      let maSo = String(row["MÃ SỐ"] || row["MA SO"] || "").trim().toUpperCase();
-      if (!maSo || maSo === "#NAME?" || maSo === "UNDEFINED") {
+      let maSo = chuanHoaMaSo6KyTu(row["MÃ SỐ"] || row["MA SO"]);
+      if (!maSo) {
         maSo = taoMaSoTuDong(namSinh, gioiTinh, tapMaDaTonTai);
       } else {
         tapMaDaTonTai.add(maSo);
       }
 
       const lopPhuTrachRaw = String(row["LỚP PHỤ TRÁCH"] || row["LỚP"] || "").trim().toUpperCase();
-      const danhSachLop = lopPhuTrachRaw
-        ? lopPhuTrachRaw.split(",").map((l) => l.trim()).filter(Boolean)
-        : [];
+      const danhSachLop = chuanHoaDanhSachLop(lopPhuTrachRaw);
 
       const maXacNhan = String(row["MÃ XÁC NHẬN"] || row["MÃ LỚP"] || "GLV2026").trim().toUpperCase();
 
@@ -229,6 +279,7 @@ export async function importExcelGiaoLyVien(file) {
           ten_thanh: tenThanh,
           ho_ten: hoTen,
           nam_sinh: namSinh,
+          ngay_sinh: ngaySinh,
           gioi_tinh: gioiTinh,
           ten_lop: danhSachLop[0] || "",
           lop_phu_trach: danhSachLop,
@@ -244,38 +295,58 @@ export async function importExcelGiaoLyVien(file) {
   return count;
 }
 
+const docDiemAnToan = (val) => {
+  if (val === "" || val === undefined || val === null) return null;
+  if (typeof val === "number") return Number.isFinite(val) ? val : null;
+
+  const str = String(val).trim().replace(",", ".");
+  if (!str || str === "-" || str.toLowerCase() === "nan") return null;
+
+  const num = Number(str);
+  return Number.isFinite(num) ? num : null;
+};
+
 export async function importExcelDiem(file) {
   const buffer = await file.arrayBuffer();
   const workbook = XLSX.read(buffer, { type: "array" });
+  const diemTheoMa = new Map();
 
-  let count = 0;
   for (const sheetName of workbook.SheetNames) {
     const sheet = workbook.Sheets[sheetName];
     const { dataRows } = docSheetThongMinh(sheet);
 
     for (const row of dataRows) {
-      const maSo = String(row["MÃ SỐ"] || row["MA SO"] || "").trim().toUpperCase();
-      if (!maSo || maSo === "#NAME?" || maSo === "UNDEFINED") continue;
+      const maSo = chuanHoaMaSo6KyTu(row["MÃ SỐ"] || row["MA SO"]);
+      if (!maSo) continue;
 
-      const q = query(collection(db, "thanh_vien"), where("ma_so", "==", maSo));
-      const snap = await getDocs(q);
-      if (snap.empty) continue;
-
-      const diemSo = {
-        giua_ky_1: row["GK1"] !== "" && row["GK1"] !== undefined ? Number(row["GK1"]) : null,
-        cuoi_ky_1: row["CK1"] !== "" && row["CK1"] !== undefined ? Number(row["CK1"]) : null,
-        giua_ky_2: row["GK2"] !== "" && row["GK2"] !== undefined ? Number(row["GK2"]) : null,
-        cuoi_ky_2: row["CK2"] !== "" && row["CK2"] !== undefined ? Number(row["CK2"]) : null
-      };
-
-      for (const docSnap of snap.docs) {
-        await updateDoc(doc(db, "thanh_vien", docSnap.id), { diem_so: diemSo });
-        count++;
-      }
+      diemTheoMa.set(maSo, {
+        giua_ky_1: docDiemAnToan(row["GK1"]),
+        cuoi_ky_1: docDiemAnToan(row["CK1"]),
+        giua_ky_2: docDiemAnToan(row["GK2"]),
+        cuoi_ky_2: docDiemAnToan(row["CK2"])
+      });
     }
   }
 
-  return count;
+  if (diemTheoMa.size === 0) return 0;
+
+  const thanhVienSnap = await getDocs(collection(db, "thanh_vien"));
+  const capNhat = [];
+  thanhVienSnap.forEach((docSnap) => {
+    const maSo = chuanHoaMaSo6KyTu(docSnap.data().ma_so);
+    const diemSo = diemTheoMa.get(maSo);
+    if (diemSo) capNhat.push({ ref: docSnap.ref, diemSo });
+  });
+
+  for (let i = 0; i < capNhat.length; i += 450) {
+    const batch = writeBatch(db);
+    capNhat.slice(i, i + 450).forEach(({ ref, diemSo }) => {
+      batch.update(ref, { diem_so: diemSo });
+    });
+    await batch.commit();
+  }
+
+  return capNhat.length;
 }
 
 export async function layDanhSachInQR() {
@@ -312,6 +383,19 @@ export async function xoaTatCaThanhVien() {
   return daXoa;
 }
 
+// Ép cột MÃ SỐ thành Text (@) khi xuất file để Excel không cắt mất số 0 đầu
+const dinhDangCotMaSoText = (ws) => {
+  if (!ws || !ws["!ref"]) return;
+  const range = XLSX.utils.decode_range(ws["!ref"]);
+  for (let r = range.s.r + 1; r <= range.e.r; r++) {
+    const cellRef = XLSX.utils.encode_cell({ r, c: 1 }); // Cột B (MÃ SỐ)
+    if (ws[cellRef]) {
+      ws[cellRef].t = "s";
+      ws[cellRef].z = "@";
+    }
+  }
+};
+
 export async function exportExcelDanhSachVaDiem() {
   const ds = await layDanhSachInQR();
   const wb = XLSX.utils.book_new();
@@ -330,36 +414,100 @@ export async function exportExcelDanhSachVaDiem() {
   });
 
   Object.keys(nhomLop).sort().forEach((tenLop) => {
-    const rows = nhomLop[tenLop].map((em, idx) => ({
-      "STT": idx + 1,
-      "MÃ SỐ": em.ma_so || "",
-      "TÊN THÁNH": em.ten_thanh || "",
-      "HỌ VÀ TÊN": em.ho_ten || "",
-      "NĂM SINH": em.nam_sinh || "",
-      "GIỚI TÍNH": em.gioi_tinh || "",
-      "SỐ BUỔI CÓ MẶT": em.ngay_co_mat?.length || 0,
-      "GK1": em.diem_so?.giua_ky_1 ?? "",
-      "CK1": em.diem_so?.cuoi_ky_1 ?? "",
-      "GK2": em.diem_so?.giua_ky_2 ?? "",
-      "CK2": em.diem_so?.cuoi_ky_2 ?? "",
-      "SĐT CHA": em.sdt_cha || "",
-      "SĐT MẸ": em.sdt_me || ""
-    }));
+    const rows = nhomLop[tenLop].map((em, idx) => {
+      const tongKet = tinhDiemTongKet(em.diem_so);
+      return {
+        "STT": idx + 1,
+        "MÃ SỐ": chuanHoaMaSo6KyTu(em.ma_so),
+        "TÊN THÁNH": em.ten_thanh || "",
+        "HỌ VÀ TÊN": em.ho_ten || "",
+        "NGÀY SINH": em.ngay_sinh || em.nam_sinh || "",
+        "GIỚI TÍNH": em.gioi_tinh || "",
+        "SỐ BUỔI CÓ MẶT": em.ngay_co_mat?.length || 0,
+        "GK1": em.diem_so?.giua_ky_1 ?? "",
+        "CK1": em.diem_so?.cuoi_ky_1 ?? "",
+        "TB HK1": tongKet.tbHK1,
+        "GK2": em.diem_so?.giua_ky_2 ?? "",
+        "CK2": em.diem_so?.cuoi_ky_2 ?? "",
+        "TB HK2": tongKet.tbHK2,
+        "TB CẢ NĂM": tongKet.tbCaNam,
+        "SĐT CHA": em.sdt_cha || "",
+        "SĐT MẸ": em.sdt_me || ""
+      };
+    });
     const ws = XLSX.utils.json_to_sheet(rows);
+    dinhDangCotMaSoText(ws);
     XLSX.utils.book_append_sheet(wb, ws, tenLop.slice(0, 31));
   });
 
   if (dsGLV.length > 0) {
     const rowsGLV = dsGLV.map((g, idx) => ({
       "STT": idx + 1,
-      "MÃ SỐ": g.ma_so || "",
+      "MÃ SỐ": chuanHoaMaSo6KyTu(g.ma_so),
       "TÊN THÁNH": g.ten_thanh || "",
       "HỌ VÀ TÊN": g.ho_ten || "",
-      "LỚP PHỤ TRÁCH": (g.lop_phu_trach || [g.ten_lop]).filter(Boolean).join(", "),
+      "NGÀY SINH": g.ngay_sinh || g.nam_sinh || "",
+      "LỚP PHỤ TRÁCH": chuanHoaDanhSachLop(
+        g.lop_phu_trach?.length ? g.lop_phu_trach : g.ten_lop
+      ).join(", "),
       "SỐ BUỔI CÓ MẶT": g.ngay_co_mat?.length || 0
     }));
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rowsGLV), "GIAO LY VIEN");
+    const wsGLV = XLSX.utils.json_to_sheet(rowsGLV);
+    dinhDangCotMaSoText(wsGLV);
+    XLSX.utils.book_append_sheet(wb, wsGLV, "GIAO LY VIEN");
   }
 
   XLSX.writeFile(wb, "Danh_Sach_Va_Bang_Diem_Xu_Doan_2026_2027.xlsx");
+}
+
+export async function exportExcelLopPhuTrach(danhSachLop = [], tenGLV = "") {
+  const ds = await layDanhSachInQR();
+  const wb = XLSX.utils.book_new();
+  const tapLopSet = new Set(danhSachLop.map((l) => String(l).trim().toUpperCase()));
+
+  const nhomLop = {};
+  ds.forEach((tv) => {
+    if (tv.vai_tro === "TN") {
+      const lop = String(tv.ten_lop || "").trim().toUpperCase();
+      if (tapLopSet.has(lop)) {
+        if (!nhomLop[lop]) nhomLop[lop] = [];
+        nhomLop[lop].push(tv);
+      }
+    }
+  });
+
+  const cacLopCoData = Object.keys(nhomLop).sort();
+  if (cacLopCoData.length === 0) {
+    throw new Error("Không có dữ liệu thiếu nhi trong các lớp phụ trách để xuất!");
+  }
+
+  cacLopCoData.forEach((tenLop) => {
+    const rows = nhomLop[tenLop].map((em, idx) => {
+      const tongKet = tinhDiemTongKet(em.diem_so);
+      return {
+        "STT": idx + 1,
+        "MÃ SỐ": chuanHoaMaSo6KyTu(em.ma_so),
+        "TÊN THÁNH": em.ten_thanh || "",
+        "HỌ VÀ TÊN": em.ho_ten || "",
+        "NGÀY SINH": em.ngay_sinh || em.nam_sinh || "",
+        "GIỚI TÍNH": em.gioi_tinh || "",
+        "SỐ BUỔI CÓ MẶT": em.ngay_co_mat?.length || 0,
+        "GK1": em.diem_so?.giua_ky_1 ?? "",
+        "CK1": em.diem_so?.cuoi_ky_1 ?? "",
+        "TB HK1": tongKet.tbHK1,
+        "GK2": em.diem_so?.giua_ky_2 ?? "",
+        "CK2": em.diem_so?.cuoi_ky_2 ?? "",
+        "TB HK2": tongKet.tbHK2,
+        "TB CẢ NĂM": tongKet.tbCaNam,
+        "SĐT CHA": em.sdt_cha || "",
+        "SĐT MẸ": em.sdt_me || ""
+      };
+    });
+    const ws = XLSX.utils.json_to_sheet(rows);
+    dinhDangCotMaSoText(ws);
+    XLSX.utils.book_append_sheet(wb, ws, tenLop.slice(0, 31));
+  });
+
+  const slugLop = cacLopCoData.join("_").replace(/\s+/g, "_");
+  XLSX.writeFile(wb, `Diem_Danh_Va_Diem_${slugLop || tenGLV || "Lop"}_2026_2027.xlsx`);
 }

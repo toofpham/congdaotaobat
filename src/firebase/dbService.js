@@ -10,69 +10,131 @@ import {
   where,
   getDocs
 } from "firebase/firestore";
+import { chuanHoaDanhSachLop } from "../utils/danhSachLop";
+
+function chuanHoaVaiTro(vaiTro) {
+  return String(vaiTro || "").trim().toUpperCase();
+}
+
+async function layThanhVienTheoMa(ma) {
+  const docSnap = await getDoc(doc(db, "thanh_vien", ma));
+  if (docSnap.exists()) {
+    return { id: docSnap.id, data: docSnap.data() };
+  }
+
+  const qSnap = await getDocs(query(collection(db, "thanh_vien"), where("ma_so", "==", ma)));
+  if (qSnap.empty) return null;
+
+  const memberDoc = qSnap.docs[0];
+  return { id: memberDoc.id, data: memberDoc.data() };
+}
+
+function xacThucGLV(ma, ma2, duLieuPhanQuyen = {}, thongTinGLV = {}) {
+  if (!ma2) throw new Error("Vui lòng nhập Mã xác nhận của lớp phụ trách!");
+
+  const maXacNhan =
+    String(duLieuPhanQuyen.ma_xac_nhan_lop || "").trim().toUpperCase() ||
+    String(thongTinGLV.ma_xac_nhan_lop || "").trim().toUpperCase();
+  if (!maXacNhan) {
+    throw new Error("Tài khoản GLV chưa được cấu hình mã xác nhận lớp.");
+  }
+  if (maXacNhan !== ma2) {
+    throw new Error("Mã xác nhận lớp không chính xác!");
+  }
+
+  const lopPhanQuyen = chuanHoaDanhSachLop(duLieuPhanQuyen.lop_phu_trach);
+  const lopHoSo = chuanHoaDanhSachLop(thongTinGLV.lop_phu_trach);
+  const lopPhuTrach =
+    lopPhanQuyen.length > 0
+      ? lopPhanQuyen
+      : lopHoSo.length > 0
+        ? lopHoSo
+        : chuanHoaDanhSachLop(thongTinGLV.ten_lop);
+
+  return {
+    ...thongTinGLV,
+    role: "GLV",
+    vai_tro: "GLV",
+    ma,
+    ma_so: thongTinGLV.ma_so || ma,
+    ten_thanh: thongTinGLV.ten_thanh || duLieuPhanQuyen.ten_thanh || "",
+    ho_ten: thongTinGLV.ho_ten || duLieuPhanQuyen.ho_ten || "",
+    ten_lop: thongTinGLV.ten_lop || lopPhuTrach[0] || "",
+    lop_phu_trach: lopPhuTrach
+  };
+}
 
 // 1. Kiểm tra xem mã nhập vào có cần lớp bảo mật thứ 2 (GLV hoặc Admin) không
 export async function kiemTraLoaiMa(maCaNhan) {
-  const ma = maCaNhan.trim().toUpperCase();
+  const ma = String(maCaNhan || "").trim().toUpperCase();
   if (!ma) return { canMatKhau: false };
 
   const pqSnap = await getDoc(doc(db, "phan_quyen", ma));
-  if (pqSnap.exists()) {
-    return { canMatKhau: true, vaiTro: pqSnap.data().vai_tro };
+  const vaiTroPhanQuyen = chuanHoaVaiTro(pqSnap.exists() ? pqSnap.data().vai_tro : "");
+  if (vaiTroPhanQuyen === "ADMIN" || vaiTroPhanQuyen === "GLV") {
+    return { canMatKhau: true, vaiTro: vaiTroPhanQuyen };
   }
-  return { canMatKhau: false };
+
+  const thanhVien = await layThanhVienTheoMa(ma);
+  const vaiTroThanhVien = chuanHoaVaiTro(thanhVien?.data.vai_tro);
+  return {
+    canMatKhau: vaiTroThanhVien === "GLV",
+    vaiTro: vaiTroThanhVien
+  };
 }
 
 // 2. Xác thực đăng nhập cho cả 3 vai trò (TN, GLV, ADMIN)
 export async function xacThucBangMa(maCaNhan, maBaoMatLop2) {
-  const ma = maCaNhan.trim().toUpperCase();
+  const ma = String(maCaNhan || "").trim().toUpperCase();
   const ma2 = (maBaoMatLop2 || "").trim().toUpperCase();
+  if (!ma) throw new Error("Vui lòng nhập mã định danh.");
 
-  // Kiểm tra trong bảng phân quyền trước (GLV hoặc Admin)
   const pqSnap = await getDoc(doc(db, "phan_quyen", ma));
+  const pqData = pqSnap.exists() ? pqSnap.data() : {};
+  const vaiTroPhanQuyen = chuanHoaVaiTro(pqData.vai_tro);
 
-  if (pqSnap.exists()) {
-    const pqData = pqSnap.data();
-
-    // Trường hợp ADMIN (Tài khoản tối giản không cần họ tên)
-    if (pqData.vai_tro === "ADMIN") {
-      if (!ma2) throw new Error("Vui lòng nhập Mã bảo mật Quản trị!");
-      if (String(pqData.ma_bao_mat).trim().toUpperCase() !== ma2) {
-        throw new Error("Mã bảo mật Quản trị không chính xác!");
-      }
-      return {
-        role: "ADMIN",
-        ma,
-        ten_thanh: pqData.ten_thanh || "",
-        ho_ten: pqData.ho_ten || "Ban Điều Hành"
-      };
+  if (vaiTroPhanQuyen === "ADMIN") {
+    if (!ma2) throw new Error("Vui lòng nhập Mã bảo mật Quản trị!");
+    const maBaoMat = String(pqData.ma_bao_mat || "").trim().toUpperCase();
+    if (!maBaoMat) throw new Error("Tài khoản Admin chưa được cấu hình mã bảo mật.");
+    if (maBaoMat !== ma2) {
+      throw new Error("Mã bảo mật Quản trị không chính xác!");
     }
 
-    // Trường hợp GIÁO LÝ VIÊN
-    if (pqData.vai_tro === "GLV") {
-      if (!ma2) throw new Error("Vui lòng nhập Mã xác nhận của lớp phụ trách!");
-      if (String(pqData.ma_xac_nhan_lop).trim().toUpperCase() !== ma2) {
-        throw new Error("Mã xác nhận lớp không chính xác!");
-      }
-
-      const tvSnap = await getDoc(doc(db, "thanh_vien", ma));
-      const tvData = tvSnap.exists() ? tvSnap.data() : {};
-      return {
-        ...tvData,
-        role: "GLV",
-        ma,
-        lop_phu_trach: pqData.lop_phu_trach,
-        ma_xac_nhan_lop: ma2
-      };
-    }
+    return {
+      role: "ADMIN",
+      ma,
+      ten_thanh: pqData.ten_thanh || "",
+      ho_ten: pqData.ho_ten || "Ban Điều Hành"
+    };
   }
 
-  // Trường hợp THIẾU NHI (Tra cứu công khai chỉ cần 1 mã 6 số)
-  const tvSnap = await getDoc(doc(db, "thanh_vien", ma));
-  if (!tvSnap.exists()) {
+  if (vaiTroPhanQuyen === "GLV") {
+    const thanhVien = await layThanhVienTheoMa(ma);
+    return xacThucGLV(ma, ma2, pqData, thanhVien?.data || {});
+  }
+
+  const thanhVien = await layThanhVienTheoMa(ma);
+  if (!thanhVien) {
     throw new Error("Không tìm thấy mã định danh này trong hệ thống!");
   }
-  return { ...tvSnap.data(), role: "TN", ma };
+
+  const tvData = thanhVien.data;
+  const vaiTroThanhVien = chuanHoaVaiTro(tvData.vai_tro);
+  if (vaiTroThanhVien === "GLV") {
+    return xacThucGLV(ma, ma2, {}, tvData);
+  }
+  if (vaiTroThanhVien && vaiTroThanhVien !== "TN") {
+    throw new Error(`Vai trò tài khoản không được hỗ trợ: ${vaiTroThanhVien}`);
+  }
+
+  return {
+    ...tvData,
+    role: "TN",
+    vai_tro: "TN",
+    ma,
+    ma_so: tvData.ma_so || thanhVien.id
+  };
 }
 
 // 3. Lấy khung lịch Chúa Nhật năm học

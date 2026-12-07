@@ -27,7 +27,7 @@ export default function TrangNhapMa() {
       }
 
       const userData = await xacThucBangMa(maClean, maLop2);
-      const role = userData.role || userData.vai_tro;
+      const role = String(userData.role || userData.vai_tro || "").trim().toUpperCase();
       if (!role) throw new Error("Không xác định được vai trò của tài khoản.");
       const pathByRole = {
         TN: "/thieu-nhi",

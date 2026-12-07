@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from "react";
 import { doc, getDoc, collection, getDocs, query, where } from "firebase/firestore";
 import { db } from "../firebase/config";
+import { tinhDiemTongKet } from "../utils/diemSo";
+import MemberProfileBanner from "../components/MemberProfileBanner";
 
 function chuanHoaNgayISO(val) {
   if (!val) return "";
@@ -19,6 +21,18 @@ function dinhDangNgayVN(isoStr) {
   const m = String(isoStr || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
   if (!m) return isoStr;
   return `${m[3]}/${m[2]}/${m[1]}`;
+}
+
+function dinhDangNgaySinh(ngaySinh, namSinh) {
+  const giaTri = ngaySinh || namSinh;
+  if (!giaTri) return "-";
+
+  if (giaTri instanceof Date && !Number.isNaN(giaTri.getTime())) {
+    return `${String(giaTri.getDate()).padStart(2, "0")}/${String(giaTri.getMonth() + 1).padStart(2, "0")}/${giaTri.getFullYear()}`;
+  }
+
+  const ngayISO = chuanHoaNgayISO(giaTri);
+  return ngayISO ? dinhDangNgayVN(ngayISO) : String(giaTri);
 }
 
 // Tự động tạo danh sách tất cả các ngày Chúa Nhật từ ngay_bat_dau đến ngay_ket_thuc
@@ -66,6 +80,7 @@ function taoDanhSachChuaNhat(ngayBatDauISO, ngayKetThucISO, ngayNghiLeObj = {}) 
 export default function TrangThieuNhi() {
   const [loading, setLoading] = useState(true);
   const [thongTin, setThongTin] = useState(null);
+  const [loiTaiDuLieu, setLoiTaiDuLieu] = useState("");
   const [lichNamHoc, setLichNamHoc] = useState([]);
   const [ngayDaDiemDanh, setNgayDaDiemDanh] = useState([]);
   const [tenNamHoc, setTenNamHoc] = useState("2026 - 2027");
@@ -76,7 +91,10 @@ export default function TrangThieuNhi() {
       try {
         const session = JSON.parse(localStorage.getItem("cdt_session") || "null");
         const maSo = String(session?.ma_so || session?.ma || "").trim().toUpperCase();
-        if (!maSo) return;
+        if (!maSo) {
+          setLoiTaiDuLieu("Phiên đăng nhập thiếu mã định danh. Vui lòng đăng xuất rồi đăng nhập lại.");
+          return;
+        }
 
         // 1. Lấy hồ sơ mới nhất của Thiếu nhi từ Firestore
         let duLieuTV = null;
@@ -149,6 +167,7 @@ export default function TrangThieuNhi() {
         }
       } catch (err) {
         console.error("Lỗi tải dữ liệu thiếu nhi:", err);
+        setLoiTaiDuLieu(err instanceof Error ? err.message : "Không tải được dữ liệu thiếu nhi.");
       } finally {
         setLoading(false);
       }
@@ -171,7 +190,7 @@ export default function TrangThieuNhi() {
     return (
       <div className="content-card" style={{ textAlign: "center", padding: "40px 20px" }}>
         <div style={{ fontWeight: 700, color: "var(--primary-color)" }}>
-          Không tìm thấy dữ liệu thành viên trên hệ thống.
+          {loiTaiDuLieu || "Không tìm thấy dữ liệu thành viên trên hệ thống."}
         </div>
       </div>
     );
@@ -226,13 +245,7 @@ export default function TrangThieuNhi() {
   });
 
   const d = thongTin.diem_so || {};
-  const cacDiemHopLe = [d.giua_ky_1, d.cuoi_ky_1, d.giua_ky_2, d.cuoi_ky_2]
-    .map((v) => (v !== undefined && v !== null && v !== "" ? Number(v) : NaN))
-    .filter((n) => !Number.isNaN(n));
-  const diemTB =
-    cacDiemHopLe.length > 0
-      ? (cacDiemHopLe.reduce((a, b) => a + b, 0) / cacDiemHopLe.length).toFixed(2)
-      : "-";
+  const { tbHK1, tbHK2, tbCaNam } = tinhDiemTongKet(d);
 
   const styleTheoTrangThai = {
     CO_MAT: {
@@ -272,31 +285,22 @@ export default function TrangThieuNhi() {
   return (
     <div className="tn-page">
       {/* 1. HỒ SƠ THIẾU NHI */}
-      <div className="content-card tn-profile-card">
-        <span className="badge-role badge-tn tn-profile-badge">
-          Thiếu Nhi • Niên Khóa {tenNamHoc}
-        </span>
-        <h2 className="tn-profile-name">
-          {thongTin.ten_thanh} {thongTin.ho_ten}
-        </h2>
-        <div className="tn-profile-meta">
-          <div>
-            <i className="fa-solid fa-id-card tn-meta-icon" aria-hidden="true"></i>
-            <span>Mã định danh:</span>
-            <strong className="tn-member-code">{thongTin.ma_so}</strong>
-          </div>
-          <div>
-            <i className="fa-solid fa-users-rectangle tn-meta-icon" aria-hidden="true"></i>
-            <span>Lớp giáo lý:</span>
-            <strong>{thongTin.ten_lop || "Chưa phân lớp"}</strong>
-          </div>
-          <div>
-            <i className="fa-solid fa-cake-candles tn-meta-icon" aria-hidden="true"></i>
-            <span>Năm sinh:</span>
-            <strong>{thongTin.nam_sinh || "-"}</strong>
-          </div>
+      <MemberProfileBanner
+        tenThanh={thongTin.ten_thanh}
+        hoTen={thongTin.ho_ten}
+        vaiTro="Thiếu Nhi"
+        tenNamHoc={tenNamHoc}
+        chiTiet={[
+          { nhan: "Mã định danh", giaTri: thongTin.ma_so },
+          { nhan: "Lớp giáo lý", giaTri: thongTin.ten_lop || "Chưa phân lớp" },
+          { nhan: "Ngày sinh", giaTri: dinhDangNgaySinh(thongTin.ngay_sinh, thongTin.nam_sinh) }
+        ]}
+      />
+      {loiTaiDuLieu && (
+        <div className="content-card text-error" role="alert">
+          {loiTaiDuLieu}
         </div>
-      </div>
+      )}
 
       {/* 2. THỐNG KÊ NHANH */}
       <div className="stats-grid">
@@ -317,9 +321,9 @@ export default function TrangThieuNhi() {
         </div>
 
         <div className="stat-card">
-          <div className="stat-kicker">ĐIỂM TRUNG BÌNH</div>
-          <div className="stat-value">{diemTB}</div>
-          <div className="stat-sub">Tính trên các cột điểm đã nhập</div>
+          <div className="stat-kicker">TRUNG BÌNH CẢ NĂM</div>
+          <div className="stat-value">{tbCaNam.toFixed(1)}</div>
+          <div className="stat-sub">HK1: {tbHK1.toFixed(1)} · HK2: {tbHK2.toFixed(1)}</div>
         </div>
       </div>
 
@@ -330,23 +334,27 @@ export default function TrangThieuNhi() {
           Kết Quả Học Tập Giáo Lý
         </h3>
         <div className="tn-table-scroll">
-          <table className="data-table">
+          <table className="data-table grade-table">
             <thead>
               <tr>
                 <th>Giữa Kỳ 1 (GK1)</th>
                 <th>Cuối Kỳ 1 (CK1)</th>
+                <th>TB Học Kỳ 1</th>
                 <th>Giữa Kỳ 2 (GK2)</th>
                 <th>Cuối Kỳ 2 (CK2)</th>
-                <th>Trung Bình</th>
+                <th>TB Học Kỳ 2</th>
+                <th>TB Cả Năm</th>
               </tr>
             </thead>
             <tbody>
               <tr>
-                <td><b>{d.giua_ky_1 ?? "-"}</b></td>
-                <td><b>{d.cuoi_ky_1 ?? "-"}</b></td>
-                <td><b>{d.giua_ky_2 ?? "-"}</b></td>
-                <td><b>{d.cuoi_ky_2 ?? "-"}</b></td>
-                <td style={{ color: "var(--primary-color)", fontWeight: 800 }}>{diemTB}</td>
+                <td data-label="Giữa kỳ 1 (GK1)"><b>{d.giua_ky_1 ?? "-"}</b></td>
+                <td data-label="Cuối kỳ 1 (CK1)"><b>{d.cuoi_ky_1 ?? "-"}</b></td>
+                <td data-label="Trung bình học kỳ 1" style={{ fontWeight: 800 }}>{tbHK1.toFixed(1)}</td>
+                <td data-label="Giữa kỳ 2 (GK2)"><b>{d.giua_ky_2 ?? "-"}</b></td>
+                <td data-label="Cuối kỳ 2 (CK2)"><b>{d.cuoi_ky_2 ?? "-"}</b></td>
+                <td data-label="Trung bình học kỳ 2" style={{ fontWeight: 800 }}>{tbHK2.toFixed(1)}</td>
+                <td data-label="Trung bình cả năm" style={{ color: "var(--primary-color)", fontWeight: 800 }}>{tbCaNam.toFixed(1)}</td>
               </tr>
             </tbody>
           </table>

@@ -4,7 +4,19 @@ import { Outlet, Link, useNavigate, useLocation } from "react-router-dom";
 export default function Layout() {
   const navigate = useNavigate();
   const location = useLocation();
-  const session = JSON.parse(localStorage.getItem("cdt_session") || "null");
+  const session = (() => {
+    try {
+      const savedSession = JSON.parse(localStorage.getItem("cdt_session") || "null");
+      return savedSession
+        ? {
+            ...savedSession,
+            role: String(savedSession.role || savedSession.vai_tro || "").trim().toUpperCase()
+          }
+        : null;
+    } catch {
+      return null;
+    }
+  })();
   const hasSidebar = Boolean(
     session && session.role !== "TN" && session.vai_tro !== "TN"
   );
@@ -28,7 +40,6 @@ export default function Layout() {
     };
   }, []);
 
-  // Quản lý chế độ Sáng (light) / Tối (dark)
   const [darkMode, setDarkMode] = useState(() => {
     return localStorage.getItem("cdt_theme") === "dark";
   });
@@ -63,13 +74,14 @@ export default function Layout() {
       {/* SIDEBAR TRÁI CỐ ĐỊNH TRÊN MÁY TÍNH */}
       {hasSidebar && (
         <aside className="sidebar">
-            <div className="sidebar-brand">
+          <div className="sidebar-brand">
             <img src="/logo.png" alt="Logo Xứ Đoàn" />
             <div>
-                <div className="sidebar-brand-title">XỨ ĐOÀN CÁC THÁNH TỬ ĐẠO VIỆT NAM</div>
-                <div className="sidebar-brand-sub">GIÁO XỨ BÌNH AN THƯỢNG</div>
+              <div className="sidebar-brand-title">XỨ ĐOÀN CÁC THÁNH TỬ ĐẠO VIỆT NAM</div>
+              <div className="sidebar-brand-sub">GIÁO XỨ BÌNH AN THƯỢNG</div>
             </div>
-            </div>
+          </div>
+
           <nav className="sidebar-nav">
             {session.role === "ADMIN" && (
               <>
@@ -108,17 +120,32 @@ export default function Layout() {
             )}
 
             {session.role === "GLV" && (
-              <Link to="/giao-ly-vien" className="nav-item active">
-                <i className="fa-solid fa-chalkboard-user nav-icon"></i>
-                <span>Lớp phụ trách</span>
-              </Link>
-            )}
+              <>
+                <div className="nav-group-label">CÁ NHÂN GLV</div>
+                <Link
+                  to="/giao-ly-vien"
+                  className={`nav-item ${location.pathname === "/giao-ly-vien" ? "active" : ""}`}
+                >
+                  <i className="fa-solid fa-user-check nav-icon"></i>
+                  <span>Hồ sơ & Chuyên cần</span>
+                </Link>
 
-            {session.role === "TN" && (
-              <Link to="/thieu-nhi" className="nav-item active">
-                <i className="fa-solid fa-graduation-cap nav-icon"></i>
-                <span>Kết quả học tập</span>
-              </Link>
+                <div className="nav-group-label">QUẢN LÝ LỚP</div>
+                <Link
+                  to="/giao-ly-vien/lop"
+                  className={`nav-item ${location.pathname === "/giao-ly-vien/lop" ? "active" : ""}`}
+                >
+                  <i className="fa-solid fa-chalkboard-user nav-icon"></i>
+                  <span>Lớp phụ trách</span>
+                </Link>
+                <Link
+                  to="/giao-ly-vien/diem-danh"
+                  className={`nav-item ${location.pathname === "/giao-ly-vien/diem-danh" ? "active" : ""}`}
+                >
+                  <i className="fa-solid fa-qrcode nav-icon"></i>
+                  <span>Quét QR Điểm danh</span>
+                </Link>
+              </>
             )}
           </nav>
         </aside>
@@ -150,12 +177,12 @@ export default function Layout() {
             )}
 
             {/* TRÊN ĐIỆN THOẠI: HIỆN LOGO + TÊN XỨ ĐOÀN */}
-           <div className="mobile-header-brand">
-            <img src="/logo.png" alt="Logo Xứ Đoàn" />
-            <div>
+            <div className="mobile-header-brand">
+              <img src="/logo.png" alt="Logo Xứ Đoàn" />
+              <div>
                 <div className="mobile-brand-title">XỨ ĐOÀN CÁC THÁNH TỬ ĐẠO VIỆT NAM</div>
                 <div className="mobile-brand-sub">GIÁO XỨ BÌNH AN THƯỢNG</div>
-            </div>
+              </div>
             </div>
 
             <div className="header-actions">
@@ -167,7 +194,7 @@ export default function Layout() {
               >
                 <i className="fa-solid fa-download"></i>
               </button>
-              {/* NÚT CHUYỂN CHẾ ĐỘ TRẮNG / ĐEN */}
+
               <button
                 type="button"
                 onClick={() => setDarkMode(!darkMode)}
@@ -177,7 +204,6 @@ export default function Layout() {
                 <i className={darkMode ? "fa-solid fa-sun" : "fa-solid fa-moon"}></i>
               </button>
 
-              {/* THÔNG TIN VAI TRÒ */}
               <div className="user-pill">
                 <div className="user-avatar-circle">
                   <i className="fa-solid fa-user-shield"></i>
@@ -189,7 +215,6 @@ export default function Layout() {
                 </span>
               </div>
 
-              {/* NÚT THOÁT CHỈ HIỆN ICON */}
               <button
                 type="button"
                 onClick={handleLogout}
@@ -206,26 +231,26 @@ export default function Layout() {
           <Outlet />
         </main>
 
-<footer className="app-footer">
-  <div className="footer-brand-block">
-    <span className="footer-accent-bar"></span>
-    <div>
-      <div className="footer-org-name">XỨ ĐOÀN CÁC THÁNH TỬ ĐẠO VIỆT NAM</div>
-      <div className="footer-parish-sub">
-        <i className="fa-solid fa-church" style={{ marginRight: "6px" }}></i>
-        GIÁO XỨ BÌNH AN THƯỢNG • NIÊN KHÓA 2026 - 2027
-      </div>
-    </div>
-  </div>
+        <footer className="app-footer">
+          <div className="footer-brand-block">
+            <span className="footer-accent-bar"></span>
+            <div>
+              <div className="footer-org-name">XỨ ĐOÀN CÁC THÁNH TỬ ĐẠO VIỆT NAM</div>
+              <div className="footer-parish-sub">
+                <i className="fa-solid fa-church" style={{ marginRight: "6px" }}></i>
+                GIÁO XỨ BÌNH AN THƯỢNG • NIÊN KHÓA 2026 - 2027
+              </div>
+            </div>
+          </div>
 
-  <div className="footer-dev-pill">
-    <i className="fa-solid fa-code"></i>
-    <span>by <b>youngtoof</b></span>
-  </div>
-</footer>
+          <div className="footer-dev-pill">
+            <i className="fa-solid fa-code"></i>
+            <span>by <b>youngtoof</b></span>
+          </div>
+        </footer>
       </div>
 
-      {/* THANH MENU ĐÁY CHỈ HIỆN TRÊN ĐIỆN THOẠI (<= 768px) */}
+      {/* THANH MENU ĐÁY TRÊN ĐIỆN THOẠI CHO ADMIN */}
       {session && session.role === "ADMIN" && (
         <nav className="mobile-bottom-nav no-print">
           <Link
@@ -255,6 +280,33 @@ export default function Layout() {
           >
             <i className="fa-solid fa-calendar-days"></i>
             <span>Lịch Năm</span>
+          </Link>
+        </nav>
+      )}
+
+      {/* THANH MENU ĐÁY TRÊN ĐIỆN THOẠI CHO GLV */}
+      {session && session.role === "GLV" && (
+        <nav className="mobile-bottom-nav no-print">
+          <Link
+            to="/giao-ly-vien"
+            className={`mobile-nav-item ${location.pathname === "/giao-ly-vien" ? "active" : ""}`}
+          >
+            <i className="fa-solid fa-user-check"></i>
+            <span>Hồ Sơ</span>
+          </Link>
+          <Link
+            to="/giao-ly-vien/lop"
+            className={`mobile-nav-item ${location.pathname === "/giao-ly-vien/lop" ? "active" : ""}`}
+          >
+            <i className="fa-solid fa-chalkboard-user"></i>
+            <span>Lớp Học</span>
+          </Link>
+          <Link
+            to="/giao-ly-vien/diem-danh"
+            className={`mobile-nav-item ${location.pathname === "/giao-ly-vien/diem-danh" ? "active" : ""}`}
+          >
+            <i className="fa-solid fa-qrcode"></i>
+            <span>Quét QR</span>
           </Link>
         </nav>
       )}

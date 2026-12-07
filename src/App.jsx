@@ -3,25 +3,47 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import Layout from "./components/Layout";
 import TrangNhapMa from "./pages/TrangNhapMa";
 import TrangThieuNhi from "./pages/TrangThieuNhi";
-// import TrangGiaoLyVien from "./pages/TrangGiaoLyVien";
+import GlvHoSoPage from "./pages/glv/GlvHoSoPage";
+import GlvLopPhuTrachPage from "./pages/glv/GlvLopPhuTrachPage";
 import AdminExcelPage from "./pages/admin/AdminExcelPage";
 import AdminQuetQRPage from "./pages/admin/AdminQuetQRPage";
 import AdminInQRPage from "./pages/admin/AdminInQRPage";
 import AdminLichNamPage from "./pages/admin/AdminLichNamPage";
 
-function ProtectedRoute({ children, allowRole }) {
-  const session = JSON.parse(localStorage.getItem("cdt_session") || "null");
-  if (!session) return <Navigate to="/" replace />;
-  const role = session.role || session.vai_tro;
-  if (allowRole && role !== allowRole) return <Navigate to="/" replace />;
+function laySession() {
+  try {
+    const session = JSON.parse(localStorage.getItem("cdt_session") || "null");
+    return session
+      ? { ...session, role: String(session.role || session.vai_tro || "").trim().toUpperCase() }
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+function layTrangMacDinh(session) {
+  if (!session) return null;
+  if (session.role === "ADMIN") return "/admin";
+  if (session.role === "TN") return "/thieu-nhi";
+  if (session.role === "GLV") return "/giao-ly-vien";
+  return null;
+}
+
+function PublicLoginRoute({ children }) {
+  const session = laySession();
+  const trangMacDinh = layTrangMacDinh(session);
+  if (trangMacDinh) {
+    return <Navigate to={trangMacDinh} replace />;
+  }
   return children;
 }
 
-function PublicRoute({ children }) {
-  const session = JSON.parse(localStorage.getItem("cdt_session") || "null");
-  const role = session?.role || session?.vai_tro;
-  if (role === "ADMIN") return <Navigate to="/admin" replace />;
-  if (role === "TN") return <Navigate to="/thieu-nhi" replace />;
+function ProtectedRoute({ children, allowRole }) {
+  const session = laySession();
+  if (!session) return <Navigate to="/" replace />;
+  if (allowRole && session.role !== allowRole) {
+    return <Navigate to={layTrangMacDinh(session) || "/"} replace />;
+  }
   return children;
 }
 
@@ -30,35 +52,86 @@ export default function App() {
     <BrowserRouter>
       <Routes>
         <Route element={<Layout />}>
-          <Route path="/" element={<PublicRoute><TrangNhapMa /></PublicRoute>} />
+          <Route
+            path="/"
+            element={
+              <PublicLoginRoute>
+                <TrangNhapMa />
+              </PublicLoginRoute>
+            }
+          />
 
+          {/* TRANG THIẾU NHI */}
           <Route
             path="/thieu-nhi"
-            element={<ProtectedRoute allowRole="TN"><TrangThieuNhi /></ProtectedRoute>}
+            element={
+              <ProtectedRoute allowRole="TN">
+                <TrangThieuNhi />
+              </ProtectedRoute>
+            }
           />
-          {/* <Route
-            path="/giao-ly-vien"
-            element={<ProtectedRoute allowRole="GLV"><TrangGiaoLyVien /></ProtectedRoute>}
-          /> */}
-          <Route path="/giao-ly-vien" element={<Navigate to="/" replace />} />
 
-          {/* 4 TRANG ADMIN TÁCH BIỆT HOÀN TOÀN */}
+          {/* 3 TRANG GIÁO LÝ VIÊN ĐÃ TÁCH RIÊNG */}
+          <Route
+            path="/giao-ly-vien"
+            element={
+              <ProtectedRoute allowRole="GLV">
+                <GlvHoSoPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/giao-ly-vien/lop"
+            element={
+              <ProtectedRoute allowRole="GLV">
+                <GlvLopPhuTrachPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/giao-ly-vien/diem-danh"
+            element={
+              <ProtectedRoute allowRole="GLV">
+                <AdminQuetQRPage />
+              </ProtectedRoute>
+            }
+          />
+
+          {/* 4 TRANG ADMIN */}
           <Route
             path="/admin"
-            element={<ProtectedRoute allowRole="ADMIN"><AdminExcelPage /></ProtectedRoute>}
+            element={
+              <ProtectedRoute allowRole="ADMIN">
+                <AdminExcelPage />
+              </ProtectedRoute>
+            }
           />
           <Route
             path="/admin/diem-danh"
-            element={<ProtectedRoute allowRole="ADMIN"><AdminQuetQRPage /></ProtectedRoute>}
+            element={
+              <ProtectedRoute allowRole="ADMIN">
+                <AdminQuetQRPage />
+              </ProtectedRoute>
+            }
           />
           <Route
             path="/admin/in-qr"
-            element={<ProtectedRoute allowRole="ADMIN"><AdminInQRPage /></ProtectedRoute>}
+            element={
+              <ProtectedRoute allowRole="ADMIN">
+                <AdminInQRPage />
+              </ProtectedRoute>
+            }
           />
           <Route
             path="/admin/lich-nam"
-            element={<ProtectedRoute allowRole="ADMIN"><AdminLichNamPage /></ProtectedRoute>}
+            element={
+              <ProtectedRoute allowRole="ADMIN">
+                <AdminLichNamPage />
+              </ProtectedRoute>
+            }
           />
+
+          <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Routes>
     </BrowserRouter>

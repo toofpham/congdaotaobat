@@ -8,6 +8,10 @@ import {
   layDanhSachInQR,
   xoaTatCaThanhVien
 } from "../../firebase/excelService";
+import { chuanHoaDanhSachLop } from "../../utils/danhSachLop";
+import { tinhDiemTongKet } from "../../utils/diemSo";
+
+const chuanHoaVaiTro = (vaiTro) => String(vaiTro || "").trim().toUpperCase();
 
 export default function AdminExcelPage() {
   const [loading, setLoading] = useState(false);
@@ -107,13 +111,25 @@ export default function AdminExcelPage() {
     }
   };
 
-  const tongTN = dsThanhVien.filter((d) => d.vai_tro === "TN").length;
-  const tongGLV = dsThanhVien.filter((d) => d.vai_tro === "GLV").length;
-  const danhSachLop = [...new Set(dsThanhVien.map((d) => d.ten_lop).filter(Boolean))];
+  const tongTN = dsThanhVien.filter((d) => chuanHoaVaiTro(d.vai_tro) === "TN").length;
+  const tongGLV = dsThanhVien.filter((d) => chuanHoaVaiTro(d.vai_tro) === "GLV").length;
+  const tapLop = new Set();
+  dsThanhVien.forEach((tv) => {
+    chuanHoaDanhSachLop(tv.ten_lop).forEach((lop) => tapLop.add(lop));
+    if (chuanHoaVaiTro(tv.vai_tro) === "GLV") {
+      chuanHoaDanhSachLop(tv.lop_phu_trach).forEach((lop) => tapLop.add(lop));
+    }
+  });
+  const danhSachLop = [...tapLop];
 
   const dsDaLoc = dsThanhVien.filter((tv) => {
-    const khopVaiTro = vaiTroLoc === "ALL" || tv.vai_tro === vaiTroLoc;
-    const khopLop = lopLoc === "ALL" || tv.ten_lop === lopLoc;
+    const vaiTro = chuanHoaVaiTro(tv.vai_tro);
+    const lopCanLoc = String(lopLoc || "").trim().toUpperCase();
+    const khopVaiTro = vaiTroLoc === "ALL" || vaiTro === vaiTroLoc;
+    const khopLop =
+      lopLoc === "ALL" ||
+      chuanHoaDanhSachLop(tv.ten_lop).includes(lopCanLoc) ||
+      (vaiTro === "GLV" && chuanHoaDanhSachLop(tv.lop_phu_trach).includes(lopCanLoc));
     const tk = tuKhoaTim.trim().toLowerCase();
     const khopTK =
       !tk ||
@@ -257,12 +273,17 @@ export default function AdminExcelPage() {
 
       {/* BẢNG XEM DANH SÁCH ĐÃ NẠP — TỰ ĐỘNG TÁCH TỪNG BẢNG THEO LỚP */}
       {(() => {
-        const cacLopHienThi =
-          lopLoc === "ALL"
-            ? [...new Set(dsDaLoc.map((tv) => tv.ten_lop || "CHƯA PHÂN LỚP"))]
-            : [lopLoc];
+        const dsThieuNhi = dsDaLoc.filter((tv) => chuanHoaVaiTro(tv.vai_tro) === "TN");
+        const dsGLV = dsDaLoc.filter((tv) => chuanHoaVaiTro(tv.vai_tro) === "GLV");
+        const cacLopThieuNhi = [
+          ...new Set(dsThieuNhi.map((tv) => chuanHoaDanhSachLop(tv.ten_lop)[0] || "CHƯA PHÂN LỚP"))
+        ];
+        const cacLopHienThi = [
+          ...cacLopThieuNhi,
+          ...(dsGLV.length > 0 ? ["__DANH_SACH_GLV__"] : [])
+        ];
 
-        if (dsDaLoc.length === 0) {
+        if (dsThieuNhi.length === 0 && dsGLV.length === 0) {
           return (
             <div className="content-card">
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "12px", marginBottom: "16px", flexWrap: "wrap" }}>
@@ -317,9 +338,12 @@ export default function AdminExcelPage() {
         }
 
         return cacLopHienThi.map((tenLop, indexLop) => {
-          const dsCuaLop = dsDaLoc.filter(
-            (tv) => (tv.ten_lop || "CHƯA PHÂN LỚP") === tenLop
-          );
+          const laDanhSachGLV = tenLop === "__DANH_SACH_GLV__";
+          const dsCuaLop = laDanhSachGLV
+            ? dsGLV
+            : dsThieuNhi.filter(
+                (tv) => (chuanHoaDanhSachLop(tv.ten_lop)[0] || "CHƯA PHÂN LỚP") === tenLop
+              );
 
           return (
             <div className="content-card" key={tenLop}>
@@ -336,7 +360,7 @@ export default function AdminExcelPage() {
                 <h3 className="section-title" style={{ marginBottom: 0 }}>
                   <i className="fa-solid fa-users" style={{ color: "var(--primary-color)" }}></i>
                   <span>
-                    {tenLop} ({dsCuaLop.length})
+                    {laDanhSachGLV ? "Giáo Lý Viên" : tenLop} ({dsCuaLop.length})
                   </span>
                 </h3>
 
@@ -397,52 +421,86 @@ export default function AdminExcelPage() {
               </div>
 
               <div style={{ overflowX: "auto" }}>
-                <table className="data-table">
-                  <thead>
-                    <tr>
-                      <th>Mã Số</th>
-                      <th>Vai Trò</th>
-                      <th>Tên Thánh & Họ Tên</th>
-                      <th>Năm Sinh</th>
-                      <th>Lớp</th>
-                      <th>Chuyên Cần</th>
-                      <th>GK1</th>
-                      <th>CK1</th>
-                      <th>GK2</th>
-                      <th>CK2</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {dsCuaLop.map((tv) => (
-                      <tr key={tv.ma_so}>
-                        <td>
-                          <strong style={{ color: "var(--primary-color)" }}>{tv.ma_so}</strong>
-                        </td>
-                        <td>
-                          <span
-                            className={`badge-role ${
-                              tv.vai_tro === "GLV" ? "badge-glv" : "badge-tn"
-                            }`}
-                          >
-                            {tv.vai_tro === "GLV" ? "GLV" : "Thiếu Nhi"}
-                          </span>
-                        </td>
-                        <td style={{ textAlign: "left", fontWeight: 600 }}>
-                          {tv.ten_thanh} {tv.ho_ten}
-                        </td>
-                        <td>{tv.nam_sinh || "-"}</td>
-                        <td>{tv.ten_lop || "-"}</td>
-                        <td>
-                          <b>{tv.ngay_co_mat?.length || 0}</b> buổi
-                        </td>
-                        <td>{tv.diem_so?.giua_ky_1 ?? "-"}</td>
-                        <td>{tv.diem_so?.cuoi_ky_1 ?? "-"}</td>
-                        <td>{tv.diem_so?.giua_ky_2 ?? "-"}</td>
-                        <td>{tv.diem_so?.cuoi_ky_2 ?? "-"}</td>
+                {laDanhSachGLV ? (
+                  <table className="data-table">
+                    <thead>
+                      <tr>
+                        <th>Mã Số</th>
+                        <th>Tên Thánh & Họ Tên</th>
+                        <th>Ngày Sinh</th>
+                        <th>Lớp Phụ Trách</th>
+                        <th>Chuyên Cần</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody>
+                      {dsCuaLop.map((tv) => (
+                        <tr key={tv.ma_so}>
+                          <td>
+                            <strong style={{ color: "var(--primary-color)" }}>{tv.ma_so}</strong>
+                          </td>
+                          <td style={{ textAlign: "left", fontWeight: 600 }}>
+                            {tv.ten_thanh} {tv.ho_ten}
+                          </td>
+                          <td>{tv.ngay_sinh || tv.nam_sinh || "-"}</td>
+                          <td>
+                            {chuanHoaDanhSachLop(tv.lop_phu_trach?.length ? tv.lop_phu_trach : tv.ten_lop).join(", ") || "-"}
+                          </td>
+                          <td>
+                            <b>{tv.ngay_co_mat?.length || 0}</b> buổi
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                ) : (
+                  <table className="data-table grade-table">
+                    <thead>
+                      <tr>
+                        <th>Mã Số</th>
+                        <th>Tên Thánh & Họ Tên</th>
+                        <th>Ngày Sinh</th>
+                        <th>Lớp</th>
+                        <th>Chuyên Cần</th>
+                        <th>GK1</th>
+                        <th>CK1</th>
+                        <th>TB HK1</th>
+                        <th>GK2</th>
+                        <th>CK2</th>
+                        <th>TB HK2</th>
+                        <th>TB Cả Năm</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {dsCuaLop.map((tv) => {
+                        const tongKet = tinhDiemTongKet(tv.diem_so);
+                        return (
+                          <tr key={tv.ma_so}>
+                            <td data-label="Mã số">
+                              <strong style={{ color: "var(--primary-color)" }}>{tv.ma_so}</strong>
+                            </td>
+                            <td data-label="Tên thánh & họ tên" style={{ textAlign: "left", fontWeight: 600 }}>
+                              {tv.ten_thanh} {tv.ho_ten}
+                            </td>
+                            <td data-label="Ngày sinh">{tv.ngay_sinh || tv.nam_sinh || "-"}</td>
+                            <td data-label="Lớp">{tv.ten_lop || "-"}</td>
+                            <td data-label="Chuyên cần">
+                              <b>{tv.ngay_co_mat?.length || 0}</b> buổi
+                            </td>
+                            <td data-label="Giữa kỳ 1 (GK1)">{tv.diem_so?.giua_ky_1 ?? "-"}</td>
+                            <td data-label="Cuối kỳ 1 (CK1)">{tv.diem_so?.cuoi_ky_1 ?? "-"}</td>
+                            <td data-label="Trung bình học kỳ 1">{tongKet.tbHK1.toFixed(1)}</td>
+                            <td data-label="Giữa kỳ 2 (GK2)">{tv.diem_so?.giua_ky_2 ?? "-"}</td>
+                            <td data-label="Cuối kỳ 2 (CK2)">{tv.diem_so?.cuoi_ky_2 ?? "-"}</td>
+                            <td data-label="Trung bình học kỳ 2">{tongKet.tbHK2.toFixed(1)}</td>
+                            <td data-label="Trung bình cả năm" style={{ fontWeight: 800, color: "var(--primary-color)" }}>
+                              {tongKet.tbCaNam.toFixed(1)}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                )}
               </div>
             </div>
           );
