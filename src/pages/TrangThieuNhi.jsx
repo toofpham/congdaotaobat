@@ -249,35 +249,35 @@ export default function TrangThieuNhi() {
 
   const styleTheoTrangThai = {
     CO_MAT: {
-      bg: "#ecfdf5",
-      border: "#6ee7b7",
-      titleColor: "#047857",
-      dotColor: "#10b981",
-      statusColor: "#059669",
+      bg: "var(--status-present-bg)",
+      border: "var(--status-present-border)",
+      titleColor: "var(--status-present-text)",
+      dotColor: "var(--status-present-dot)",
+      statusColor: "var(--status-present-text)",
       label: "Có mặt"
     },
     VANG: {
-      bg: "#fef2f2",
-      border: "#fca5a5",
-      titleColor: "#b91c1c",
-      dotColor: "#ef4444",
-      statusColor: "#dc2626",
+      bg: "var(--status-absent-bg)",
+      border: "var(--status-absent-border)",
+      titleColor: "var(--status-absent-text)",
+      dotColor: "var(--status-absent-dot)",
+      statusColor: "var(--status-absent-text)",
       label: "Vắng"
     },
     NGHI_LE: {
-      bg: "#f5f3ff",
-      border: "#d8b4fe",
-      titleColor: "#6d28d9",
-      dotColor: "#8b5cf6",
-      statusColor: "#7c3aed",
+      bg: "var(--status-holiday-bg)",
+      border: "var(--status-holiday-border)",
+      titleColor: "var(--status-holiday-text)",
+      dotColor: "var(--status-holiday-dot)",
+      statusColor: "var(--status-holiday-text)",
       label: "Nghỉ lễ"
     },
     CHUA_HOC: {
-      bg: "var(--sub-bg, #f8fafc)",
-      border: "var(--border-color, #e2e8f0)",
-      titleColor: "var(--text-secondary, #64748b)",
-      dotColor: "#94a3b8",
-      statusColor: "var(--text-secondary, #64748b)",
+      bg: "var(--sub-bg)",
+      border: "var(--border-color)",
+      titleColor: "var(--text-secondary)",
+      dotColor: "var(--text-secondary)",
+      statusColor: "var(--text-secondary)",
       label: "Chưa học"
     }
   };

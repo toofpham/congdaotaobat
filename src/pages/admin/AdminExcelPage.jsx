@@ -453,7 +453,7 @@ export default function AdminExcelPage() {
                     </tbody>
                   </table>
                 ) : (
-                  <table className="data-table grade-table">
+                  <table className="data-table">
                     <thead>
                       <tr>
                         <th>Mã Số</th>

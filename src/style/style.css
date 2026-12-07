@@ -16,6 +16,18 @@
     --input-border: #CBD5E1;
     --text-primary: #0F172A;
     --text-secondary: #64748B;
+    --status-present-bg: #ECFDF5;
+    --status-present-border: #6EE7B7;
+    --status-present-text: #047857;
+    --status-present-dot: #10B981;
+    --status-absent-bg: #FEF2F2;
+    --status-absent-border: #FCA5A5;
+    --status-absent-text: #B91C1C;
+    --status-absent-dot: #EF4444;
+    --status-holiday-bg: #FAF5FF;
+    --status-holiday-border: #E9D5FF;
+    --status-holiday-text: #7E22CE;
+    --status-holiday-dot: #8B5CF6;
     --sidebar-collapsed: 76px;
     --sidebar-expanded: 310px;
     --header-height: 72px;
@@ -36,6 +48,18 @@ html.dark-mode {
     --input-border: #334155;
     --text-primary: #F8FAFC;
     --text-secondary: #94A3B8;
+    --status-present-bg: rgba(22, 163, 74, 0.14);
+    --status-present-border: rgba(74, 222, 128, 0.35);
+    --status-present-text: #86EFAC;
+    --status-present-dot: #4ADE80;
+    --status-absent-bg: rgba(220, 38, 38, 0.16);
+    --status-absent-border: rgba(248, 113, 113, 0.35);
+    --status-absent-text: #FCA5A5;
+    --status-absent-dot: #F87171;
+    --status-holiday-bg: rgba(124, 58, 237, 0.18);
+    --status-holiday-border: rgba(196, 181, 253, 0.34);
+    --status-holiday-text: #C4B5FD;
+    --status-holiday-dot: #A78BFA;
 }
 
 * {
@@ -876,8 +900,8 @@ input[type="file"].form-input::file-selector-button:hover {
 }
 
 .tn-filter-button.active {
-    border-color: #dc2626;
-    background: #dc2626;
+    border-color: var(--primary-color);
+    background: var(--primary-color);
     color: #ffffff;
 }
 
@@ -911,7 +935,7 @@ input[type="file"].form-input::file-selector-button:hover {
 
 .tn-attendance-date {
     margin-bottom: 6px;
-    color: #0f172a;
+    color: var(--text-primary);
     font-size: 14px;
     font-weight: 800;
 }
@@ -941,7 +965,7 @@ input[type="file"].form-input::file-selector-button:hover {
     margin-top: 4px;
     overflow: hidden;
     padding: 0 4px;
-    color: #5b21b6;
+    color: var(--status-holiday-text);
     font-size: 10px;
     font-weight: 600;
     text-overflow: ellipsis;
@@ -1006,28 +1030,28 @@ input[type="file"].form-input::file-selector-button:hover {
     min-height: 86px;
 }
 
-.att-card.holiday { background-color: #FAF5FF; border-color: #E9D5FF; }
-.att-card.present { background-color: #ECFDF5; border-color: #6EE7B7; }
-.att-card.absent  { background-color: #FEF2F2; border-color: #FCA5A5; }
+.att-card.holiday { background-color: var(--status-holiday-bg); border-color: var(--status-holiday-border); }
+.att-card.present { background-color: var(--status-present-bg); border-color: var(--status-present-border); }
+.att-card.absent  { background-color: var(--status-absent-bg); border-color: var(--status-absent-border); }
 .att-card.future  { background-color: var(--sub-bg); border-color: var(--border-color); }
 
 .att-day-label { font-size: 11px; font-weight: 700; text-transform: uppercase; }
-.att-card.holiday .att-day-label { color: #7E22CE; }
-.att-card.present .att-day-label { color: #047857; }
-.att-card.absent .att-day-label  { color: #B91C1C; }
+.att-card.holiday .att-day-label { color: var(--status-holiday-text); }
+.att-card.present .att-day-label { color: var(--status-present-text); }
+.att-card.absent .att-day-label  { color: var(--status-absent-text); }
 .att-card.future .att-day-label  { color: var(--text-secondary); }
 
-.att-date { font-size: 15px; font-weight: 800; color: #0F172A; margin: 3px 0; }
+.att-date { font-size: 15px; font-weight: 800; color: var(--text-primary); margin: 3px 0; }
 .att-card.future .att-date { color: var(--text-primary); }
 .att-status { font-size: 12px; font-weight: 600; }
-.att-card.holiday .att-status { color: #7E22CE; }
-.att-card.present .att-status { color: #059669; }
-.att-card.absent .att-status  { color: #DC2626; }
+.att-card.holiday .att-status { color: var(--status-holiday-text); }
+.att-card.present .att-status { color: var(--status-present-text); }
+.att-card.absent .att-status  { color: var(--status-absent-text); }
 .att-card.future .att-status  { color: var(--text-secondary); }
 
 .att-note {
     font-size: 10px;
-    color: #475569;
+    color: var(--text-secondary);
     margin-top: 3px;
     text-transform: uppercase;
     white-space: nowrap;
@@ -1667,6 +1691,40 @@ input[type="file"].form-input::file-selector-button:hover {
 /* =========================================================
    11. CHẾ ĐỘ IN THẺ QR (LUÔN IN NỀN TRẮNG)
    ========================================================= */
+.sidebar,
+.header,
+.mobile-bottom-nav {
+    background:
+        linear-gradient(90deg, var(--primary-soft), transparent 18%, transparent 82%, var(--primary-soft)),
+        var(--card-bg);
+}
+
+html.dark-mode .sidebar {
+    border-right: 1px solid var(--border-color);
+}
+
+html.dark-mode .header {
+    border-bottom: 1px solid var(--border-color);
+}
+
+html.dark-mode .mobile-bottom-nav {
+    border: 1px solid var(--border-color);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.38);
+}
+
+html.dark-mode .nav-item:hover,
+html.dark-mode .nav-item.active {
+    color: #FCA5A5;
+}
+
+html.dark-mode .mobile-nav-item.active {
+    color: #FCA5A5;
+}
+
+html.dark-mode .mobile-nav-item.active i {
+    background: rgba(239, 68, 68, 0.2);
+}
+
 @media print {
     .sidebar, .header, .app-footer, .mobile-bottom-nav, .no-print {
         display: none !important;

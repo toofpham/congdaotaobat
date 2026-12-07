@@ -220,7 +220,7 @@ export default function GlvLopPhuTrachPage() {
               </h3>
 
               <div style={{ overflowX: "auto" }}>
-                <table className="data-table grade-table">
+                <table className="data-table">
                   <thead>
                     <tr>
                       <th>STT</th>
