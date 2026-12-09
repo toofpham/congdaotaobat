@@ -68,7 +68,6 @@ export default function GlvHoSoPage() {
   const [loiTaiDuLieu, setLoiTaiDuLieu] = useState("");
   const [lichNamHoc, setLichNamHoc] = useState([]);
   const [ngayDaDiemDanh, setNgayDaDiemDanh] = useState([]);
-  const [soThieuNhiPhuTrach, setSoThieuNhiPhuTrach] = useState(0);
   const [tenNamHoc, setTenNamHoc] = useState("2026 - 2027");
   const [boLocTrangThai, setBoLocTrangThai] = useState("ALL");
 
@@ -152,21 +151,6 @@ export default function GlvHoSoPage() {
           );
         }
 
-        // Đếm sĩ số thiếu nhi trong các lớp GLV phụ trách
-        if (dsLop.length > 0) {
-          const tvSnap = await getDocs(collection(db, "thanh_vien"));
-          let dem = 0;
-          tvSnap.forEach((d) => {
-            const data = d.data();
-            if (
-              String(data.vai_tro || "").trim().toUpperCase() === "TN" &&
-              dsLop.includes(String(data.ten_lop || "").trim().toUpperCase())
-            ) {
-              dem++;
-            }
-          });
-          setSoThieuNhiPhuTrach(dem);
-        }
       } catch (err) {
         console.error("Lỗi tải hồ sơ GLV:", err);
         setLoiTaiDuLieu(err instanceof Error ? err.message : "Không tải được hồ sơ Giáo Lý Viên.");
@@ -230,9 +214,10 @@ export default function GlvHoSoPage() {
 
   const soCoMat = danhSachThe.filter((t) => t.trangThai === "CO_MAT").length;
   const soVang = danhSachThe.filter((t) => t.trangThai === "VANG").length;
+  const soChuaToi = danhSachThe.filter((t) => t.trangThai === "CHUA_HOC").length;
   const tongBuoiDaHoc = soCoMat + soVang;
   const tyLeChuyenCan =
-    tongBuoiDaHoc > 0 ? Math.round((soCoMat / tongBuoiDaHoc) * 100) : 100;
+    tongBuoiDaHoc > 0 ? Math.round((soCoMat / tongBuoiDaHoc) * 100) : null;
 
   const danhSachLoc = danhSachThe.filter((t) => {
     if (boLocTrangThai === "CO_MAT") return t.trangThai === "CO_MAT";
@@ -241,10 +226,10 @@ export default function GlvHoSoPage() {
   });
 
   const styleTheoTrangThai = {
-    CO_MAT: { bg: "#ecfdf5", border: "#6ee7b7", titleColor: "#047857", dotColor: "#10b981", statusColor: "#059669", label: "Có mặt" },
-    VANG: { bg: "#fef2f2", border: "#fca5a5", titleColor: "#b91c1c", dotColor: "#ef4444", statusColor: "#dc2626", label: "Vắng" },
-    NGHI_LE: { bg: "#f5f3ff", border: "#d8b4fe", titleColor: "#6d28d9", dotColor: "#8b5cf6", statusColor: "#7c3aed", label: "Nghỉ lễ" },
-    CHUA_HOC: { bg: "var(--sub-bg, #f8fafc)", border: "var(--border-color, #e2e8f0)", titleColor: "var(--text-secondary, #64748b)", dotColor: "#94a3b8", statusColor: "var(--text-secondary, #64748b)", label: "Chưa học" }
+    CO_MAT: { bg: "#ecfdf5", border: "#6ee7b7", titleColor: "#047857", dotColor: "#10b981", statusColor: "#059669", dateColor: "#0f172a", label: "Có mặt" },
+    VANG: { bg: "#fef2f2", border: "#fca5a5", titleColor: "#b91c1c", dotColor: "#ef4444", statusColor: "#dc2626", dateColor: "#0f172a", label: "Vắng" },
+    NGHI_LE: { bg: "#f5f3ff", border: "#d8b4fe", titleColor: "#6d28d9", dotColor: "#8b5cf6", statusColor: "#7c3aed", dateColor: "#0f172a", label: "Nghỉ lễ" },
+    CHUA_HOC: { bg: "var(--sub-bg, #f8fafc)", border: "var(--border-color, #e2e8f0)", titleColor: "var(--text-secondary, #64748b)", dotColor: "#94a3b8", statusColor: "var(--text-secondary, #64748b)", dateColor: "var(--text-primary)", label: "Chưa học" }
   };
 
   return (
@@ -271,33 +256,44 @@ export default function GlvHoSoPage() {
         </div>
       )}
 
-      {/* 3 THẺ THỐNG KÊ (KHÔNG CÓ ĐIỂM CÁ NHÂN GLV) */}
-      <div className="stats-grid">
-        <div className="stat-card">
-          <div className="stat-kicker">CHUYÊN CẦN GLV</div>
-          <div className="stat-value" style={{ color: "var(--primary-color)" }}>
-            {soCoMat} <span style={{ fontSize: "15px", fontWeight: 600 }}>buổi</span>
-          </div>
-          <div className="stat-sub">
-            {tongBuoiDaHoc > 0 ? `Đạt ${tyLeChuyenCan}% (${soCoMat}/${tongBuoiDaHoc} buổi)` : "Chưa có buổi sinh hoạt nào"}
-          </div>
-        </div>
-
-        <div className="stat-card">
-          <div className="stat-kicker">SỐ BUỔI VẮNG</div>
-          <div className="stat-value">{soVang}</div>
-          <div className="stat-sub">Trong tổng số {danhSachThe.length} Chúa Nhật</div>
-        </div>
-
-        <div className="stat-card">
-          <div className="stat-kicker">THIẾU NHI PHỤ TRÁCH</div>
-          <div className="stat-value">{soThieuNhiPhuTrach}</div>
-          <div className="stat-sub">Thuộc {dsLopPhuTrach.length} lớp được phân công</div>
-        </div>
-      </div>
-
       {/* LƯỚI ĐIỂM DANH CHÚA NHẬT CỦA GLV */}
       <div className="content-card">
+        <div className="tn-attendance-overview">
+          <div className="tn-attendance-overview-top">
+            <div className="tn-attendance-heading">
+              <h3 className="tn-attendance-title">
+                <i className="fa-solid fa-calendar-days" aria-hidden="true"></i>
+                Lịch Điểm Danh Học Giáo Lý
+              </h3>
+              <div className="tn-attendance-meta">
+                Năm học: <strong>{tenNamHoc}</strong> · {danhSachThe.length} Buổi Chúa Nhật
+              </div>
+            </div>
+            <div className="tn-attendance-summary" role="group" aria-label="Tóm tắt điểm danh">
+              <span className="tn-attendance-summary-item present">
+                <i className="fa-solid fa-circle-check" aria-hidden="true"></i>
+                Có mặt: <strong>{soCoMat}</strong>
+              </span>
+              <span className="tn-attendance-summary-item absent">
+                <i className="fa-solid fa-circle-xmark" aria-hidden="true"></i>
+                Vắng: <strong>{soVang}</strong>
+              </span>
+              <span className="tn-attendance-summary-item upcoming">
+                <i className="fa-regular fa-circle" aria-hidden="true"></i>
+                Chưa tới: <strong>{soChuaToi}</strong>
+              </span>
+              <span className="tn-attendance-summary-item rate">
+                C.Cần: <strong>{tyLeChuyenCan === null ? "—" : `${tyLeChuyenCan}%`}</strong>
+              </span>
+            </div>
+          </div>
+          <div className="tn-attendance-legend" aria-label="Chú giải trạng thái">
+            <span className="present"><i></i>Có mặt</span>
+            <span className="absent"><i></i>Vắng</span>
+            <span className="holiday"><i></i>Nghỉ lễ</span>
+          </div>
+        </div>
+
         <div className="tn-filter-bar">
           <span className="tn-filter-label">
             <i className="fa-solid fa-filter" aria-hidden="true"></i>
@@ -337,13 +333,14 @@ export default function GlvHoSoPage() {
                 <div
                   key={the.key}
                   title={the.ghiChuLe || st.label}
-                  className="tn-attendance-card"
+                  className={`tn-attendance-card${laChuaHoc ? " upcoming" : ""}`}
                   style={{
                     "--tn-status-bg": st.bg,
                     "--tn-status-border": st.border,
                     "--tn-status-title": st.titleColor,
                     "--tn-status-dot": st.dotColor,
-                    "--tn-status-color": st.statusColor
+                    "--tn-status-color": st.statusColor,
+                    "--tn-status-date": st.dateColor
                   }}
                 >
                   <div className="tn-attendance-label">CHÚA NHẬT</div>

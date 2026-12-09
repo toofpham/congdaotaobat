@@ -234,9 +234,10 @@ export default function TrangThieuNhi() {
 
   const soCoMat = danhSachThe.filter((t) => t.trangThai === "CO_MAT").length;
   const soVang = danhSachThe.filter((t) => t.trangThai === "VANG").length;
+  const soChuaToi = danhSachThe.filter((t) => t.trangThai === "CHUA_HOC").length;
   const tongBuoiDaHoc = soCoMat + soVang;
   const tyLeChuyenCan =
-    tongBuoiDaHoc > 0 ? Math.round((soCoMat / tongBuoiDaHoc) * 100) : 100;
+    tongBuoiDaHoc > 0 ? Math.round((soCoMat / tongBuoiDaHoc) * 100) : null;
 
   const danhSachLoc = danhSachThe.filter((t) => {
     if (boLocTrangThai === "CO_MAT") return t.trangThai === "CO_MAT";
@@ -254,6 +255,7 @@ export default function TrangThieuNhi() {
       titleColor: "var(--status-present-text)",
       dotColor: "var(--status-present-dot)",
       statusColor: "var(--status-present-text)",
+      dateColor: "var(--text-primary)",
       label: "Có mặt"
     },
     VANG: {
@@ -262,6 +264,7 @@ export default function TrangThieuNhi() {
       titleColor: "var(--status-absent-text)",
       dotColor: "var(--status-absent-dot)",
       statusColor: "var(--status-absent-text)",
+      dateColor: "var(--text-primary)",
       label: "Vắng"
     },
     NGHI_LE: {
@@ -270,6 +273,7 @@ export default function TrangThieuNhi() {
       titleColor: "var(--status-holiday-text)",
       dotColor: "var(--status-holiday-dot)",
       statusColor: "var(--status-holiday-text)",
+      dateColor: "var(--text-primary)",
       label: "Nghỉ lễ"
     },
     CHUA_HOC: {
@@ -278,6 +282,7 @@ export default function TrangThieuNhi() {
       titleColor: "var(--text-secondary)",
       dotColor: "var(--text-secondary)",
       statusColor: "var(--text-secondary)",
+      dateColor: "var(--text-primary)",
       label: "Chưa học"
     }
   };
@@ -301,31 +306,6 @@ export default function TrangThieuNhi() {
           {loiTaiDuLieu}
         </div>
       )}
-
-      {/* 2. THỐNG KÊ NHANH */}
-      <div className="stats-grid">
-        <div className="stat-card">
-          <div className="stat-kicker">CHUYÊN CẦN</div>
-          <div className="stat-value" style={{ color: "var(--primary-color)" }}>
-            {soCoMat} <span style={{ fontSize: "15px", fontWeight: 600 }}>buổi</span>
-          </div>
-          <div className="stat-sub">
-            {tongBuoiDaHoc > 0 ? `Đạt ${tyLeChuyenCan}% (${soCoMat}/${tongBuoiDaHoc} buổi học)` : "Chưa có buổi học nào"}
-          </div>
-        </div>
-
-        <div className="stat-card">
-          <div className="stat-kicker">SỐ BUỔI VẮNG</div>
-          <div className="stat-value">{soVang}</div>
-          <div className="stat-sub">Trong tổng số {danhSachThe.length} Chúa Nhật</div>
-        </div>
-
-        <div className="stat-card">
-          <div className="stat-kicker">TRUNG BÌNH CẢ NĂM</div>
-          <div className="stat-value">{tbCaNam.toFixed(1)}</div>
-          <div className="stat-sub">HK1: {tbHK1.toFixed(1)} · HK2: {tbHK2.toFixed(1)}</div>
-        </div>
-      </div>
 
       {/* 3. BẢNG ĐIỂM GIÁO LÝ */}
       <div className="content-card">
@@ -363,6 +343,42 @@ export default function TrangThieuNhi() {
 
       {/* 4. LƯỚI THẺ ĐIỂM DANH CHÚA NHẬT */}
       <div className="content-card">
+        <div className="tn-attendance-overview">
+          <div className="tn-attendance-overview-top">
+            <div className="tn-attendance-heading">
+              <h3 className="tn-attendance-title">
+                <i className="fa-solid fa-calendar-days" aria-hidden="true"></i>
+                Lịch Điểm Danh Học Giáo Lý
+              </h3>
+              <div className="tn-attendance-meta">
+                Năm học: <strong>{tenNamHoc}</strong> · {danhSachThe.length} Buổi Chúa Nhật
+              </div>
+            </div>
+            <div className="tn-attendance-summary" role="group" aria-label="Tóm tắt điểm danh">
+              <span className="tn-attendance-summary-item present">
+                <i className="fa-solid fa-circle-check" aria-hidden="true"></i>
+                Có mặt: <strong>{soCoMat}</strong>
+              </span>
+              <span className="tn-attendance-summary-item absent">
+                <i className="fa-solid fa-circle-xmark" aria-hidden="true"></i>
+                Vắng: <strong>{soVang}</strong>
+              </span>
+              <span className="tn-attendance-summary-item upcoming">
+                <i className="fa-regular fa-circle" aria-hidden="true"></i>
+                Chưa tới: <strong>{soChuaToi}</strong>
+              </span>
+              <span className="tn-attendance-summary-item rate">
+                C.Cần: <strong>{tyLeChuyenCan === null ? "—" : `${tyLeChuyenCan}%`}</strong>
+              </span>
+            </div>
+          </div>
+          <div className="tn-attendance-legend" aria-label="Chú giải trạng thái">
+            <span className="present"><i></i>Có mặt</span>
+            <span className="absent"><i></i>Vắng</span>
+            <span className="holiday"><i></i>Nghỉ lễ</span>
+          </div>
+        </div>
+
         <div className="tn-filter-bar">
           <span className="tn-filter-label">
             <i className="fa-solid fa-filter" aria-hidden="true"></i>
@@ -403,13 +419,14 @@ export default function TrangThieuNhi() {
                 <div
                   key={the.key}
                   title={the.ghiChuLe || st.label}
-                  className="tn-attendance-card"
+                  className={`tn-attendance-card${laChuaHoc ? " upcoming" : ""}`}
                   style={{
                     "--tn-status-bg": st.bg,
                     "--tn-status-border": st.border,
                     "--tn-status-title": st.titleColor,
                     "--tn-status-dot": st.dotColor,
-                    "--tn-status-color": st.statusColor
+                    "--tn-status-color": st.statusColor,
+                    "--tn-status-date": st.dateColor
                   }}
                 >
                   <div className="tn-attendance-label">

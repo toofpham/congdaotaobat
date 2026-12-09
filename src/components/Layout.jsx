@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { Outlet, Link, useNavigate, useLocation } from "react-router-dom";
+import { getMemberAvatarText } from "./MemberProfileBanner";
 
 export default function Layout() {
   const navigate = useNavigate();
@@ -20,6 +21,19 @@ export default function Layout() {
   const hasSidebar = Boolean(
     session && session.role !== "TN" && session.vai_tro !== "TN"
   );
+  const headerTitleByPath = {
+    "/admin": "Quản lý Excel & DS",
+    "/admin/diem-danh": "Quét QR điểm danh",
+    "/admin/in-qr": "Tạo & In thẻ QR",
+    "/admin/lich-nam": "Lịch năm học",
+    "/giao-ly-vien": "Hồ sơ & Chuyên cần",
+    "/giao-ly-vien/lop": "Lớp phụ trách",
+    "/giao-ly-vien/diem-danh": "Quét QR điểm danh"
+  };
+  const headerTitle = headerTitleByPath[location.pathname] || "Tổng quan";
+  const headerAvatarText =
+    getMemberAvatarText(session?.ten_thanh, session?.ho_ten) ||
+    (session?.role === "ADMIN" ? "AD" : "TN");
   const [installPrompt, setInstallPrompt] = useState(null);
   const [showInstallGuide, setShowInstallGuide] = useState(false);
 
@@ -40,19 +54,10 @@ export default function Layout() {
     };
   }, []);
 
-  const [darkMode, setDarkMode] = useState(() => {
-    return localStorage.getItem("cdt_theme") === "dark";
-  });
-
   useEffect(() => {
-    if (darkMode) {
-      document.documentElement.classList.add("dark-mode");
-      localStorage.setItem("cdt_theme", "dark");
-    } else {
-      document.documentElement.classList.remove("dark-mode");
-      localStorage.setItem("cdt_theme", "light");
-    }
-  }, [darkMode]);
+    document.documentElement.classList.remove("dark-mode");
+    localStorage.removeItem("cdt_theme");
+  }, []);
 
   const handleLogout = () => {
     localStorage.removeItem("cdt_session");
@@ -71,10 +76,9 @@ export default function Layout() {
 
   return (
     <div>
-      {/* SIDEBAR TRÁI CỐ ĐỊNH TRÊN MÁY TÍNH */}
       {hasSidebar && (
         <aside className="sidebar">
-          <div className="sidebar-brand">
+          <div className="sidebar-brand" title="Xứ Đoàn Các Thánh Tử Đạo Việt Nam">
             <img src="/logo.png" alt="Logo Xứ Đoàn" />
             <div>
               <div className="sidebar-brand-title">XỨ ĐOÀN CÁC THÁNH TỬ ĐẠO VIỆT NAM</div>
@@ -82,38 +86,25 @@ export default function Layout() {
             </div>
           </div>
 
-          <nav className="sidebar-nav">
+          <nav className="sidebar-nav" aria-label="Điều hướng chính">
             {session.role === "ADMIN" && (
               <>
                 <div className="nav-group-label">QUẢN TRỊ DỮ LIỆU</div>
-                <Link
-                  to="/admin"
-                  className={`nav-item ${location.pathname === "/admin" ? "active" : ""}`}
-                >
-                  <i className="fa-solid fa-file-excel nav-icon"></i>
+                <Link to="/admin" title="Quản lý Excel & DS" className={`nav-item ${location.pathname === "/admin" ? "active" : ""}`}>
+                  <i className="fa-solid fa-file-excel nav-icon" aria-hidden="true"></i>
                   <span>Quản lý Excel & DS</span>
                 </Link>
-                <Link
-                  to="/admin/diem-danh"
-                  className={`nav-item ${location.pathname === "/admin/diem-danh" ? "active" : ""}`}
-                >
-                  <i className="fa-solid fa-qrcode nav-icon"></i>
+                <Link to="/admin/diem-danh" title="Quét QR Điểm danh" className={`nav-item ${location.pathname === "/admin/diem-danh" ? "active" : ""}`}>
+                  <i className="fa-solid fa-qrcode nav-icon" aria-hidden="true"></i>
                   <span>Quét QR Điểm danh</span>
                 </Link>
-                <Link
-                  to="/admin/in-qr"
-                  className={`nav-item ${location.pathname === "/admin/in-qr" ? "active" : ""}`}
-                >
-                  <i className="fa-solid fa-id-card nav-icon"></i>
+                <Link to="/admin/in-qr" title="Tạo & In thẻ QR" className={`nav-item ${location.pathname === "/admin/in-qr" ? "active" : ""}`}>
+                  <i className="fa-solid fa-id-card nav-icon" aria-hidden="true"></i>
                   <span>Tạo & In thẻ QR</span>
                 </Link>
-
                 <div className="nav-group-label">CẤU HÌNH HỆ THỐNG</div>
-                <Link
-                  to="/admin/lich-nam"
-                  className={`nav-item ${location.pathname === "/admin/lich-nam" ? "active" : ""}`}
-                >
-                  <i className="fa-solid fa-calendar-days nav-icon"></i>
+                <Link to="/admin/lich-nam" title="Lịch năm học" className={`nav-item ${location.pathname === "/admin/lich-nam" ? "active" : ""}`}>
+                  <i className="fa-solid fa-calendar-days nav-icon" aria-hidden="true"></i>
                   <span>Lịch năm học</span>
                 </Link>
               </>
@@ -122,27 +113,17 @@ export default function Layout() {
             {session.role === "GLV" && (
               <>
                 <div className="nav-group-label">CÁ NHÂN GLV</div>
-                <Link
-                  to="/giao-ly-vien"
-                  className={`nav-item ${location.pathname === "/giao-ly-vien" ? "active" : ""}`}
-                >
-                  <i className="fa-solid fa-user-check nav-icon"></i>
+                <Link to="/giao-ly-vien" title="Hồ sơ & Chuyên cần" className={`nav-item ${location.pathname === "/giao-ly-vien" ? "active" : ""}`}>
+                  <i className="fa-solid fa-user-check nav-icon" aria-hidden="true"></i>
                   <span>Hồ sơ & Chuyên cần</span>
                 </Link>
-
                 <div className="nav-group-label">QUẢN LÝ LỚP</div>
-                <Link
-                  to="/giao-ly-vien/lop"
-                  className={`nav-item ${location.pathname === "/giao-ly-vien/lop" ? "active" : ""}`}
-                >
-                  <i className="fa-solid fa-chalkboard-user nav-icon"></i>
+                <Link to="/giao-ly-vien/lop" title="Lớp phụ trách" className={`nav-item ${location.pathname === "/giao-ly-vien/lop" ? "active" : ""}`}>
+                  <i className="fa-solid fa-chalkboard-user nav-icon" aria-hidden="true"></i>
                   <span>Lớp phụ trách</span>
                 </Link>
-                <Link
-                  to="/giao-ly-vien/diem-danh"
-                  className={`nav-item ${location.pathname === "/giao-ly-vien/diem-danh" ? "active" : ""}`}
-                >
-                  <i className="fa-solid fa-qrcode nav-icon"></i>
+                <Link to="/giao-ly-vien/diem-danh" title="Quét QR Điểm danh" className={`nav-item ${location.pathname === "/giao-ly-vien/diem-danh" ? "active" : ""}`}>
+                  <i className="fa-solid fa-qrcode nav-icon" aria-hidden="true"></i>
                   <span>Quét QR Điểm danh</span>
                 </Link>
               </>
@@ -166,13 +147,20 @@ export default function Layout() {
 
         {session && (
           <header className="header">
-            {session.role === "TN" && (
-              <div className="desktop-header-brand">
-                <img src="/logo.png" alt="Logo Xứ Đoàn" />
-                <div>
-                  <div className="desktop-brand-title">XỨ ĐOÀN CÁC THÁNH TỬ ĐẠO VIỆT NAM</div>
-                  <div className="desktop-brand-sub">GIÁO XỨ BÌNH AN THƯỢNG</div>
-                </div>
+            {session.role === "TN" && <div className="desktop-header-brand">
+              <img src="/logo.png" alt="Logo Xứ Đoàn" />
+              <div>
+                <div className="desktop-brand-title">XỨ ĐOÀN CÁC THÁNH TỬ ĐẠO VIỆT NAM</div>
+                <div className="desktop-brand-sub">GIÁO XỨ BÌNH AN THƯỢNG</div>
+              </div>
+            </div>}
+
+            {(session.role === "ADMIN" || session.role === "GLV") && (
+              <div className="desktop-page-heading">
+                <span>
+                  {session.role === "ADMIN" ? "TRANG QUẢN TRỊ" : "TRANG CÁ NHÂN GIÁO LÝ VIÊN"}
+                </span>
+                <strong>{headerTitle}</strong>
               </div>
             )}
 
@@ -189,24 +177,17 @@ export default function Layout() {
               <button
                 type="button"
                 onClick={handleInstallApp}
-                className="btn-icon-header btn-install-app"
+                className="btn-icon-header btn-header-text btn-install-app"
                 title="Cài đặt ứng dụng"
               >
-                <i className="fa-solid fa-download"></i>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setDarkMode(!darkMode)}
-                className="btn-icon-header btn-theme-toggle"
-                title={darkMode ? "Chuyển sang giao diện Sáng" : "Chuyển sang giao diện Tối"}
-              >
-                <i className={darkMode ? "fa-solid fa-sun" : "fa-solid fa-moon"}></i>
+                <i className="fa-solid fa-download" aria-hidden="true"></i>
+                <span className="header-action-label desktop">Tải ứng dụng</span>
+                <span className="header-action-label mobile">Tải</span>
               </button>
 
               <div className="user-pill">
-                <div className="user-avatar-circle">
-                  <i className="fa-solid fa-user-shield"></i>
+                <div className="user-avatar-circle" role="img" aria-label="Ảnh đại diện">
+                  {headerAvatarText}
                 </div>
                 <span className="user-pill-name">
                   {session.role === "ADMIN"
@@ -218,10 +199,12 @@ export default function Layout() {
               <button
                 type="button"
                 onClick={handleLogout}
-                className="btn-icon-header btn-logout-icon"
+                className="btn-icon-header btn-header-text btn-logout-icon"
                 title="Thoát"
               >
-                <i className="fa-solid fa-right-from-bracket"></i>
+                <i className="fa-solid fa-right-from-bracket" aria-hidden="true"></i>
+                <span className="header-action-label desktop">Thoát</span>
+                <span className="header-action-label mobile">Thoát</span>
               </button>
             </div>
           </header>
@@ -231,23 +214,6 @@ export default function Layout() {
           <Outlet />
         </main>
 
-        <footer className="app-footer">
-          <div className="footer-brand-block">
-            <span className="footer-accent-bar"></span>
-            <div>
-              <div className="footer-org-name">XỨ ĐOÀN CÁC THÁNH TỬ ĐẠO VIỆT NAM</div>
-              <div className="footer-parish-sub">
-                <i className="fa-solid fa-church" style={{ marginRight: "6px" }}></i>
-                GIÁO XỨ BÌNH AN THƯỢNG • NIÊN KHÓA 2026 - 2027
-              </div>
-            </div>
-          </div>
-
-          <div className="footer-dev-pill">
-            <i className="fa-solid fa-code"></i>
-            <span>by <b>youngtoof</b></span>
-          </div>
-        </footer>
       </div>
 
       {/* THANH MENU ĐÁY TRÊN ĐIỆN THOẠI CHO ADMIN */}

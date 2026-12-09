@@ -1,6 +1,6 @@
 import React from "react";
 
-export default function MemberProfileBanner({ tenThanh, hoTen, vaiTro, tenNamHoc, chiTiet = [] }) {
+export function getMemberAvatarText(tenThanh, hoTen) {
   const cacTuHoTen = String(hoTen || "").trim().split(/\s+/).filter(Boolean);
   const chuVietTat = cacTuHoTen
     .slice(-2)
@@ -8,7 +8,12 @@ export default function MemberProfileBanner({ tenThanh, hoTen, vaiTro, tenNamHoc
     .join("")
     .toUpperCase();
   const chuCaiTenThanh = Array.from(String(tenThanh || "").trim())[0];
-  const avatarText = chuVietTat || (chuCaiTenThanh ? chuCaiTenThanh.toUpperCase() : "TN");
+
+  return chuVietTat || (chuCaiTenThanh ? chuCaiTenThanh.toUpperCase() : "");
+}
+
+export default function MemberProfileBanner({ tenThanh, hoTen, vaiTro, tenNamHoc, chiTiet = [] }) {
+  const avatarText = getMemberAvatarText(tenThanh, hoTen) || "TN";
   const tenHienThi = [tenThanh, hoTen].filter(Boolean).join(" ");
 
   return (

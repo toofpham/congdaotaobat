@@ -113,6 +113,11 @@ export default function AdminExcelPage() {
 
   const tongTN = dsThanhVien.filter((d) => chuanHoaVaiTro(d.vai_tro) === "TN").length;
   const tongGLV = dsThanhVien.filter((d) => chuanHoaVaiTro(d.vai_tro) === "GLV").length;
+  const tongTNCoLop = dsThanhVien.filter(
+    (tv) =>
+      chuanHoaVaiTro(tv.vai_tro) === "TN" &&
+      chuanHoaDanhSachLop(tv.ten_lop).length > 0
+  ).length;
   const tapLop = new Set();
   dsThanhVien.forEach((tv) => {
     chuanHoaDanhSachLop(tv.ten_lop).forEach((lop) => tapLop.add(lop));
@@ -160,7 +165,7 @@ export default function AdminExcelPage() {
         </div>
       </div>
 
-      {/* 3 THẺ CHỈ SỐ CHÍNH */}
+      {/* 4 THẺ CHỈ SỐ CHÍNH */}
       <div className="stats-grid">
         <div className="stat-card">
           <div className="stat-kicker">TỔNG THIẾU NHI</div>
@@ -176,6 +181,11 @@ export default function AdminExcelPage() {
           <div className="stat-kicker">SỐ LỚP GIÁO LÝ</div>
           <div className="stat-value">{danhSachLop.length}</div>
           <div className="stat-sub">Đang sinh hoạt trên hệ thống</div>
+        </div>
+        <div className="stat-card">
+          <div className="stat-kicker">THIẾU NHI ĐÃ XẾP LỚP</div>
+          <div className="stat-value">{tongTNCoLop}</div>
+          <div className="stat-sub">Có lớp giáo lý được phân công</div>
         </div>
       </div>
 
