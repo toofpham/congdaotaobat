@@ -423,7 +423,7 @@ export async function exportExcelDanhSachVaDiem() {
         "HỌ VÀ TÊN": em.ho_ten || "",
         "NGÀY SINH": em.ngay_sinh || em.nam_sinh || "",
         "GIỚI TÍNH": em.gioi_tinh || "",
-        "SỐ BUỔI CÓ MẶT": em.ngay_co_mat?.length || 0,
+        "SỐ BUỔI CÓ MẶT CHÚA NHẬT": em.ngay_co_mat?.length || 0,
         "GK1": em.diem_so?.giua_ky_1 ?? "",
         "CK1": em.diem_so?.cuoi_ky_1 ?? "",
         "TB HK1": tongKet.tbHK1,
@@ -450,7 +450,7 @@ export async function exportExcelDanhSachVaDiem() {
       "LỚP PHỤ TRÁCH": chuanHoaDanhSachLop(
         g.lop_phu_trach?.length ? g.lop_phu_trach : g.ten_lop
       ).join(", "),
-      "SỐ BUỔI CÓ MẶT": g.ngay_co_mat?.length || 0
+      "SỐ BUỔI CÓ MẶT CHÚA NHẬT": g.ngay_co_mat?.length || 0
     }));
     const wsGLV = XLSX.utils.json_to_sheet(rowsGLV);
     dinhDangCotMaSoText(wsGLV);
@@ -491,7 +491,7 @@ export async function exportExcelLopPhuTrach(danhSachLop = [], tenGLV = "") {
         "HỌ VÀ TÊN": em.ho_ten || "",
         "NGÀY SINH": em.ngay_sinh || em.nam_sinh || "",
         "GIỚI TÍNH": em.gioi_tinh || "",
-        "SỐ BUỔI CÓ MẶT": em.ngay_co_mat?.length || 0,
+        "SỐ BUỔI CÓ MẶT CHÚA NHẬT": em.ngay_co_mat?.length || 0,
         "GK1": em.diem_so?.giua_ky_1 ?? "",
         "CK1": em.diem_so?.cuoi_ky_1 ?? "",
         "TB HK1": tongKet.tbHK1,

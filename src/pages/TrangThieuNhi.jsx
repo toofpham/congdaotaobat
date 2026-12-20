@@ -83,8 +83,11 @@ export default function TrangThieuNhi() {
   const [loiTaiDuLieu, setLoiTaiDuLieu] = useState("");
   const [lichNamHoc, setLichNamHoc] = useState([]);
   const [ngayDaDiemDanh, setNgayDaDiemDanh] = useState([]);
+  const [ngayDaHoc, setNgayDaHoc] = useState([]);
+  const [ngayDaDiLe, setNgayDaDiLe] = useState([]);
   const [tenNamHoc, setTenNamHoc] = useState("2026 - 2027");
   const [boLocTrangThai, setBoLocTrangThai] = useState("ALL");
+  const [boLocLoai, setBoLocLoai] = useState("HOC");
 
   useEffect(() => {
     const taiDuLieuThieuNhi = async () => {
@@ -115,6 +118,7 @@ export default function TrangThieuNhi() {
         const tapNgay = new Set();
         const cacTruong = [
           tvHienTai.ngay_co_mat,
+          tvHienTai.ngay_di_le,
           tvHienTai.diem_danh,
           tvHienTai.lich_su_diem_danh,
           tvHienTai.ngay_diem_danh
@@ -149,6 +153,24 @@ export default function TrangThieuNhi() {
           // Bỏ qua nếu không có collection diem_danh
         }
         setNgayDaDiemDanh([...tapNgay]);
+
+        const tapNgayHoc = new Set();
+        if (Array.isArray(tvHienTai.ngay_co_mat)) {
+          tvHienTai.ngay_co_mat.forEach((ngay) => {
+            const iso = chuanHoaNgayISO(ngay);
+            if (iso) tapNgayHoc.add(iso);
+          });
+        }
+        setNgayDaHoc([...tapNgayHoc]);
+
+        const tapNgayLe = new Set();
+        if (Array.isArray(tvHienTai.ngay_di_le)) {
+          tvHienTai.ngay_di_le.forEach((ngay) => {
+            const iso = chuanHoaNgayISO(ngay);
+            if (iso) tapNgayLe.add(iso);
+          });
+        }
+        setNgayDaDiLe([...tapNgayLe]);
 
         // 3. Lấy khung năm học (ngay_bat_dau, ngay_ket_thuc, ngay_nghi_le) từ collection "nam_hoc"
         const namHocSnap = await getDocs(collection(db, "nam_hoc"));
@@ -196,13 +218,15 @@ export default function TrangThieuNhi() {
     );
   }
 
-  const ngayCoMatSet = new Set(ngayDaDiemDanh);
+  const cacNgayHocSet = new Set(ngayDaHoc);
+  const cacNgayLeSet = new Set(ngayDaDiLe);
+  const ngayCoMatSet = boLocLoai === "LE" ? cacNgayLeSet : cacNgayHocSet;
   const homNayISO = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Ho_Chi_Minh" });
 
   // Nếu có điểm danh ngoài khung ngày bắt đầu/kết thúc vẫn gộp vào để không bị sót
   const mapNgay = new Map();
   lichNamHoc.forEach((item) => mapNgay.set(item.ngay, item));
-  ngayDaDiemDanh.forEach((ngay) => {
+  [...cacNgayHocSet, ...cacNgayLeSet].forEach((ngay) => {
     if (!mapNgay.has(ngay)) {
       mapNgay.set(ngay, { ngay, nghi_le: false, ghi_chu: "" });
     }
@@ -238,6 +262,10 @@ export default function TrangThieuNhi() {
   const tongBuoiDaHoc = soCoMat + soVang;
   const tyLeChuyenCan =
     tongBuoiDaHoc > 0 ? Math.round((soCoMat / tongBuoiDaHoc) * 100) : null;
+  const soBuoiHoc = [...cacNgayHocSet].filter((ngay) => lichNamHoc.some((buoi) => buoi.ngay === ngay)).length;
+  const soBuoiLe = [...cacNgayLeSet].filter((ngay) => lichNamHoc.some((buoi) => buoi.ngay === ngay)).length;
+  const tyLeHoc = danhSachThe.length > 0 ? Math.round((soBuoiHoc / danhSachThe.length) * 100) : 0;
+  const tyLeLe = danhSachThe.length > 0 ? Math.round((soBuoiLe / danhSachThe.length) * 100) : 0;
 
   const danhSachLoc = danhSachThe.filter((t) => {
     if (boLocTrangThai === "CO_MAT") return t.trangThai === "CO_MAT";
@@ -348,10 +376,10 @@ export default function TrangThieuNhi() {
             <div className="tn-attendance-heading">
               <h3 className="tn-attendance-title">
                 <i className="fa-solid fa-calendar-days" aria-hidden="true"></i>
-                Lịch Điểm Danh Học Giáo Lý
+                Lịch Điểm Danh Chúa Nhật - {boLocLoai === "LE" ? "Đi lễ" : "Học giáo lý"}
               </h3>
               <div className="tn-attendance-meta">
-                Năm học: <strong>{tenNamHoc}</strong> · {danhSachThe.length} Buổi Chúa Nhật
+                Năm học: <strong>{tenNamHoc}</strong> · {danhSachThe.length} Buổi Chúa Nhật (học + lễ)
               </div>
             </div>
             <div className="tn-attendance-summary" role="group" aria-label="Tóm tắt điểm danh">
@@ -377,6 +405,27 @@ export default function TrangThieuNhi() {
             <span className="absent"><i></i>Vắng</span>
             <span className="holiday"><i></i>Nghỉ lễ</span>
           </div>
+        </div>
+
+        <div className="tn-attendance-type-switch" role="group" aria-label="Chọn loại điểm danh">
+          <button
+            type="button"
+            className={`tn-attendance-type-button study${boLocLoai === "HOC" ? " active" : ""}`}
+            onClick={() => { setBoLocLoai("HOC"); setBoLocTrangThai("ALL"); }}
+            aria-pressed={boLocLoai === "HOC"}
+          >
+            <span><i className="fa-solid fa-book-open" aria-hidden="true"></i>Học giáo lý</span>
+            <strong>{tyLeHoc}%</strong>
+          </button>
+          <button
+            type="button"
+            className={`tn-attendance-type-button mass${boLocLoai === "LE" ? " active" : ""}`}
+            onClick={() => { setBoLocLoai("LE"); setBoLocTrangThai("ALL"); }}
+            aria-pressed={boLocLoai === "LE"}
+          >
+            <span><i className="fa-solid fa-church" aria-hidden="true"></i>Đi lễ</span>
+            <strong>{tyLeLe}%</strong>
+          </button>
         </div>
 
         <div className="tn-filter-bar">

@@ -68,8 +68,11 @@ export default function GlvHoSoPage() {
   const [loiTaiDuLieu, setLoiTaiDuLieu] = useState("");
   const [lichNamHoc, setLichNamHoc] = useState([]);
   const [ngayDaDiemDanh, setNgayDaDiemDanh] = useState([]);
+  const [ngayDaHoc, setNgayDaHoc] = useState([]);
+  const [ngayDaDiLe, setNgayDaDiLe] = useState([]);
   const [tenNamHoc, setTenNamHoc] = useState("2026 - 2027");
   const [boLocTrangThai, setBoLocTrangThai] = useState("ALL");
+  const [boLocLoai, setBoLocLoai] = useState("HOC");
 
   useEffect(() => {
     const taiDuLieu = async () => {
@@ -113,6 +116,7 @@ export default function GlvHoSoPage() {
         const tapNgay = new Set();
         [
           glvHienTai.ngay_co_mat,
+          glvHienTai.ngay_di_le,
           glvHienTai.diem_danh,
           glvHienTai.lich_su_diem_danh,
           glvHienTai.ngay_diem_danh
@@ -134,6 +138,16 @@ export default function GlvHoSoPage() {
           }
         });
         setNgayDaDiemDanh([...tapNgay]);
+        setNgayDaHoc(
+          (glvHienTai.ngay_co_mat || [])
+            .map((ngay) => chuanHoaNgayISO(typeof ngay === "string" ? ngay : ngay?.ngay))
+            .filter(Boolean)
+        );
+        setNgayDaDiLe(
+          (glvHienTai.ngay_di_le || [])
+            .map((ngay) => chuanHoaNgayISO(typeof ngay === "string" ? ngay : ngay?.ngay))
+            .filter(Boolean)
+        );
 
         // Lấy lịch năm học
         const namHocSnap = await getDocs(collection(db, "nam_hoc"));
@@ -183,13 +197,14 @@ export default function GlvHoSoPage() {
   const dsLopPhuTrach = chuanHoaDanhSachLop(
     thongTin.lop_phu_trach?.length ? thongTin.lop_phu_trach : thongTin.ten_lop
   );
-
-  const ngayCoMatSet = new Set(ngayDaDiemDanh);
+  const cacNgayHocSet = new Set(ngayDaHoc);
+  const cacNgayLeSet = new Set(ngayDaDiLe);
+  const ngayCoMatSet = boLocLoai === "LE" ? cacNgayLeSet : cacNgayHocSet;
   const homNayISO = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Ho_Chi_Minh" });
 
   const mapNgay = new Map();
   lichNamHoc.forEach((item) => mapNgay.set(item.ngay, item));
-  ngayDaDiemDanh.forEach((ngay) => {
+  [...cacNgayHocSet, ...cacNgayLeSet].forEach((ngay) => {
     if (!mapNgay.has(ngay)) {
       mapNgay.set(ngay, { ngay, nghi_le: false, ghi_chu: "" });
     }
@@ -263,10 +278,10 @@ export default function GlvHoSoPage() {
             <div className="tn-attendance-heading">
               <h3 className="tn-attendance-title">
                 <i className="fa-solid fa-calendar-days" aria-hidden="true"></i>
-                Lịch Điểm Danh Học Giáo Lý
+                Lịch Điểm Danh Chúa Nhật - {boLocLoai === "LE" ? "Đi lễ" : "Học giáo lý"}
               </h3>
               <div className="tn-attendance-meta">
-                Năm học: <strong>{tenNamHoc}</strong> · {danhSachThe.length} Buổi Chúa Nhật
+                Năm học: <strong>{tenNamHoc}</strong> · {danhSachThe.length} Buổi Chúa Nhật (học + lễ)
               </div>
             </div>
             <div className="tn-attendance-summary" role="group" aria-label="Tóm tắt điểm danh">
@@ -292,6 +307,27 @@ export default function GlvHoSoPage() {
             <span className="absent"><i></i>Vắng</span>
             <span className="holiday"><i></i>Nghỉ lễ</span>
           </div>
+        </div>
+
+        <div className="tn-attendance-type-switch" role="group" aria-label="Chọn loại điểm danh">
+          <button
+            type="button"
+            className={`tn-attendance-type-button study${boLocLoai === "HOC" ? " active" : ""}`}
+            onClick={() => { setBoLocLoai("HOC"); setBoLocTrangThai("ALL"); }}
+            aria-pressed={boLocLoai === "HOC"}
+          >
+            <span><i className="fa-solid fa-book-open" aria-hidden="true"></i>Học giáo lý</span>
+            <strong>{danhSachThe.length > 0 ? Math.round(cacNgayHocSet.size / danhSachThe.length * 100) : 0}%</strong>
+          </button>
+          <button
+            type="button"
+            className={`tn-attendance-type-button mass${boLocLoai === "LE" ? " active" : ""}`}
+            onClick={() => { setBoLocLoai("LE"); setBoLocTrangThai("ALL"); }}
+            aria-pressed={boLocLoai === "LE"}
+          >
+            <span><i className="fa-solid fa-church" aria-hidden="true"></i>Đi lễ</span>
+            <strong>{danhSachThe.length > 0 ? Math.round(cacNgayLeSet.size / danhSachThe.length * 100) : 0}%</strong>
+          </button>
         </div>
 
         <div className="tn-filter-bar">

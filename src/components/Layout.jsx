@@ -2,9 +2,66 @@ import React, { useState, useEffect } from "react";
 import { Outlet, Link, useNavigate, useLocation } from "react-router-dom";
 import { getMemberAvatarText } from "./MemberProfileBanner";
 
+function congNgayUTC(ngay, soNgay) {
+  return new Date(ngay.getTime() + soNgay * 24 * 60 * 60 * 1000);
+}
+
+function layChuaNhatPhucSinh(nam) {
+  const a = nam % 19;
+  const b = Math.floor(nam / 100);
+  const c = nam % 100;
+  const d = Math.floor(b / 4);
+  const e = b % 4;
+  const f = Math.floor((b + 8) / 25);
+  const g = Math.floor((b - f + 1) / 3);
+  const h = (19 * a + b - d - g + 15) % 30;
+  const i = Math.floor(c / 4);
+  const k = c % 4;
+  const l = (32 + 2 * e + 2 * i - h - k) % 7;
+  const m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const thang = Math.floor((h + l - 7 * m + 114) / 31);
+  const ngay = ((h + l - 7 * m + 114) % 31) + 1;
+  return new Date(Date.UTC(nam, thang - 1, ngay));
+}
+
+function layMuaPhungVu() {
+  const ngayHienTaiISO = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Ho_Chi_Minh" });
+  const [nam, thang, ngay] = ngayHienTaiISO.split("-").map(Number);
+  const hienTai = new Date(Date.UTC(nam, thang - 1, ngay));
+  const phucSinh = layChuaNhatPhucSinh(nam);
+  const thuTuNgay = (date) => Math.floor(date.getTime() / (24 * 60 * 60 * 1000));
+  const ngayPhucSinh = thuTuNgay(phucSinh);
+  const ngayHienTai = thuTuNgay(hienTai);
+
+  const thuTuAdvent = new Date(Date.UTC(nam, 10, 27));
+  while (thuTuAdvent.getUTCDay() !== 0) thuTuAdvent.setUTCDate(thuTuAdvent.getUTCDate() + 1);
+  const ketThucAdvent = new Date(Date.UTC(nam, 11, 24));
+  if (ngayHienTai >= thuTuNgay(thuTuAdvent) && ngayHienTai <= thuTuNgay(ketThucAdvent)) {
+    return { id: "advent" };
+  }
+
+  const thuTuRuaToi = new Date(Date.UTC(nam, 0, 6));
+  const buocDenChuaNhat = thuTuRuaToi.getUTCDay() === 0 ? 1 : 7 - thuTuRuaToi.getUTCDay();
+  thuTuRuaToi.setUTCDate(thuTuRuaToi.getUTCDate() + buocDenChuaNhat);
+  if ((thang === 12 && ngay >= 25) || (thang === 1 && ngay <= thuTuRuaToi.getUTCDate())) {
+    return { id: "christmas" };
+  }
+
+  const thuTuTro = thuTuNgay(congNgayUTC(phucSinh, -46));
+  const thuTuTamNhat = thuTuNgay(congNgayUTC(phucSinh, -3));
+  if (ngayHienTai >= thuTuTro && ngayHienTai <= thuTuTamNhat) {
+    return { id: "lent" };
+  }
+  if (ngayHienTai >= ngayPhucSinh && ngayHienTai <= thuTuNgay(congNgayUTC(phucSinh, 49))) {
+    return { id: "easter" };
+  }
+  return { id: "ordinary" };
+}
+
 export default function Layout() {
   const navigate = useNavigate();
   const location = useLocation();
+  const muaPhungVu = layMuaPhungVu();
   const session = (() => {
     try {
       const savedSession = JSON.parse(localStorage.getItem("cdt_session") || "null");
@@ -21,16 +78,6 @@ export default function Layout() {
   const hasSidebar = Boolean(
     session && session.role !== "TN" && session.vai_tro !== "TN"
   );
-  const headerTitleByPath = {
-    "/admin": "Quản lý Excel & DS",
-    "/admin/diem-danh": "Quét QR điểm danh",
-    "/admin/in-qr": "Tạo & In thẻ QR",
-    "/admin/lich-nam": "Lịch năm học",
-    "/giao-ly-vien": "Hồ sơ & Chuyên cần",
-    "/giao-ly-vien/lop": "Lớp phụ trách",
-    "/giao-ly-vien/diem-danh": "Quét QR điểm danh"
-  };
-  const headerTitle = headerTitleByPath[location.pathname] || "Tổng quan";
   const headerAvatarText =
     getMemberAvatarText(session?.ten_thanh, session?.ho_ten) ||
     (session?.role === "ADMIN" ? "AD" : "TN");
@@ -75,7 +122,7 @@ export default function Layout() {
   };
 
   return (
-    <div>
+    <div className={`liturgical-theme-${muaPhungVu.id}`}>
       {hasSidebar && (
         <aside className="sidebar">
           <div className="sidebar-brand" title="Xứ Đoàn Các Thánh Tử Đạo Việt Nam">
@@ -107,6 +154,10 @@ export default function Layout() {
                   <i className="fa-solid fa-calendar-days nav-icon" aria-hidden="true"></i>
                   <span>Lịch năm học</span>
                 </Link>
+                <Link to="/admin/may-chieu" title="Lịch máy chiếu" className={`nav-item ${location.pathname === "/admin/may-chieu" ? "active" : ""}`}>
+                  <i className="fa-solid fa-video nav-icon" aria-hidden="true"></i>
+                  <span>Lịch máy chiếu</span>
+                </Link>
               </>
             )}
 
@@ -125,6 +176,10 @@ export default function Layout() {
                 <Link to="/giao-ly-vien/diem-danh" title="Quét QR Điểm danh" className={`nav-item ${location.pathname === "/giao-ly-vien/diem-danh" ? "active" : ""}`}>
                   <i className="fa-solid fa-qrcode nav-icon" aria-hidden="true"></i>
                   <span>Quét QR Điểm danh</span>
+                </Link>
+                <Link to="/giao-ly-vien/may-chieu" title="Lịch máy chiếu" className={`nav-item ${location.pathname === "/giao-ly-vien/may-chieu" ? "active" : ""}`}>
+                  <i className="fa-solid fa-video nav-icon" aria-hidden="true"></i>
+                  <span>Lịch máy chiếu</span>
                 </Link>
               </>
             )}
@@ -154,15 +209,6 @@ export default function Layout() {
                 <div className="desktop-brand-sub">GIÁO XỨ BÌNH AN THƯỢNG</div>
               </div>
             </div>}
-
-            {(session.role === "ADMIN" || session.role === "GLV") && (
-              <div className="desktop-page-heading">
-                <span>
-                  {session.role === "ADMIN" ? "TRANG QUẢN TRỊ" : "TRANG CÁ NHÂN GIÁO LÝ VIÊN"}
-                </span>
-                <strong>{headerTitle}</strong>
-              </div>
-            )}
 
             {/* TRÊN ĐIỆN THOẠI: HIỆN LOGO + TÊN XỨ ĐOÀN */}
             <div className="mobile-header-brand">
@@ -211,7 +257,9 @@ export default function Layout() {
         )}
 
         <main className="page-container">
-          <Outlet />
+          <div className="page-container-content">
+            <Outlet />
+          </div>
         </main>
 
       </div>
@@ -247,6 +295,13 @@ export default function Layout() {
             <i className="fa-solid fa-calendar-days"></i>
             <span>Lịch Năm</span>
           </Link>
+          <Link
+            to="/admin/may-chieu"
+            className={`mobile-nav-item ${location.pathname === "/admin/may-chieu" ? "active" : ""}`}
+          >
+            <i className="fa-solid fa-video"></i>
+            <span>Máy Chiếu</span>
+          </Link>
         </nav>
       )}
 
@@ -273,6 +328,13 @@ export default function Layout() {
           >
             <i className="fa-solid fa-qrcode"></i>
             <span>Quét QR</span>
+          </Link>
+          <Link
+            to="/giao-ly-vien/may-chieu"
+            className={`mobile-nav-item ${location.pathname === "/giao-ly-vien/may-chieu" ? "active" : ""}`}
+          >
+            <i className="fa-solid fa-video"></i>
+            <span>Máy Chiếu</span>
           </Link>
         </nav>
       )}

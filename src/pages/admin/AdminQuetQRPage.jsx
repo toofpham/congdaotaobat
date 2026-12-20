@@ -19,12 +19,18 @@ export default function AdminQuetQRPage() {
     const maClean = String(ma || "").trim().toUpperCase();
     if (!maClean) return;
     try {
-      const tv = await diemDanhBangMa(maClean, ngayRef.current, session?.ma || "ADMIN");
+      const tv = await diemDanhBangMa(
+        maClean,
+        ngayRef.current,
+        session?.ma || "ADMIN"
+      );
       setLichSuQuet((prev) => [
         {
           ma: tv.ma_so,
           ten: `${tv.ten_thanh || ""} ${tv.ho_ten}`.trim(),
           lop: tv.ten_lop || (tv.vai_tro === "GLV" ? "Giáo Lý Viên" : ""),
+          loai: tv.thongBaoLoai,
+          ghiChu: `${tv.gioQuet || new Date().toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit", hour12: false })} - ${tv.thongBaoLoai}`,
           gio: new Date().toLocaleTimeString("vi-VN")
         },
         ...prev
@@ -33,7 +39,7 @@ export default function AdminQuetQRPage() {
         toast: true,
         position: "top-end",
         icon: "success",
-        title: `Có mặt: ${tv.ten_thanh || ""} ${tv.ho_ten} (${tv.ma_so})`,
+        title: `${tv.thongBaoLoai}: ${tv.ten_thanh || ""} ${tv.ho_ten} (${tv.ma_so})`,
         showConfirmButton: false,
         timer: 1800
       });
@@ -116,6 +122,17 @@ export default function AdminQuetQRPage() {
             value={ngayDiemDanh}
             onChange={(e) => setNgayDiemDanh(e.target.value)}
           />
+        </div>
+
+        <div className="qr-attendance-time-note" role="note">
+          <div className="qr-attendance-time-note-title">
+            <i className="fa-solid fa-circle-info" aria-hidden="true"></i>
+            Hệ thống tự nhận loại điểm danh theo giờ quét
+          </div>
+          <div className="qr-attendance-time-note-rules">
+            <span><strong>06:30–06:50</strong> · Đi lễ</span>
+            <span><strong>09:15–09:30</strong> · Học giáo lý</span>
+          </div>
         </div>
 
         {/* NÚT BẬT / TẮT CAMERA CHỦ ĐỘNG */}
@@ -201,6 +218,8 @@ export default function AdminQuetQRPage() {
                 <th>Mã Số</th>
                 <th>Họ Tên</th>
                 <th>Lớp</th>
+                <th>Loại điểm danh</th>
+                <th>Ghi chú</th>
                 <th>Giờ Quét</th>
               </tr>
             </thead>
@@ -210,12 +229,14 @@ export default function AdminQuetQRPage() {
                   <td><strong style={{ color: "var(--primary-color)" }}>{item.ma}</strong></td>
                   <td style={{ textAlign: "left", fontWeight: 600 }}>{item.ten}</td>
                   <td>{item.lop}</td>
+                  <td>{item.loai}</td>
+                  <td style={{ maxWidth: "180px", textAlign: "left" }}>{item.ghiChu || "-"}</td>
                   <td>{item.gio}</td>
                 </tr>
               ))}
               {lichSuQuet.length === 0 && (
                 <tr>
-                  <td colSpan="4" className="text-secondary" style={{ padding: "28px" }}>
+                  <td colSpan="6" className="text-secondary" style={{ padding: "28px" }}>
                     Chưa có lượt điểm danh nào trong phiên này.
                   </td>
                 </tr>

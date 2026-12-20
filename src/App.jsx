@@ -9,6 +9,8 @@ import AdminExcelPage from "./pages/admin/AdminExcelPage";
 import AdminQuetQRPage from "./pages/admin/AdminQuetQRPage";
 import AdminInQRPage from "./pages/admin/AdminInQRPage";
 import AdminLichNamPage from "./pages/admin/AdminLichNamPage";
+import AdminMayChieuPage from "./pages/admin/AdminMayChieuPage";
+import GlvMayChieuPage from "./pages/glv/GlvMayChieuPage";
 
 function laySession() {
   try {
@@ -96,6 +98,14 @@ export default function App() {
               </ProtectedRoute>
             }
           />
+          <Route
+            path="/giao-ly-vien/may-chieu"
+            element={
+              <ProtectedRoute allowRole="GLV">
+                <GlvMayChieuPage />
+              </ProtectedRoute>
+            }
+          />
 
           {/* 4 TRANG ADMIN */}
           <Route
@@ -127,6 +137,14 @@ export default function App() {
             element={
               <ProtectedRoute allowRole="ADMIN">
                 <AdminLichNamPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/may-chieu"
+            element={
+              <ProtectedRoute allowRole="ADMIN">
+                <AdminMayChieuPage />
               </ProtectedRoute>
             }
           />

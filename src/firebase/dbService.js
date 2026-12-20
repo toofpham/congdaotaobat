@@ -166,7 +166,11 @@ export async function layHoSoMatLop(maLop, maBaoMatLop) {
 }
 
 // 5. Ghi nhận điểm danh khi quét QR (cho cả Thiếu nhi & GLV)
-export async function diemDanhBangMa(maQuet, ngayDiemDanh, nguoiQuet) {
+export async function diemDanhBangMa(
+  maQuet,
+  ngayDiemDanh,
+  nguoiQuet
+) {
   const ma = maQuet.trim().toUpperCase();
   const tvRef = doc(db, "thanh_vien", ma);
   const tvSnap = await getDoc(tvRef);
@@ -176,20 +180,50 @@ export async function diemDanhBangMa(maQuet, ngayDiemDanh, nguoiQuet) {
   }
 
   const thanhVien = tvSnap.data();
-
-  await updateDoc(tvRef, {
-    ngay_co_mat: arrayUnion(ngayDiemDanh)
+  const bayGioVN = new Date().toLocaleTimeString("en-GB", {
+    timeZone: "Asia/Ho_Chi_Minh",
+    hour12: false,
+    hour: "2-digit",
+    minute: "2-digit"
   });
+  const [gio, phut] = bayGioVN.split(":").map(Number);
+  const tongPhut = gio * 60 + phut;
+  let loaiChuan = "";
+  let thongBaoLoai = "";
 
-  await setDoc(doc(db, "lich_su_diem_danh", `${ngayDiemDanh}_${ma}`), {
+  if (tongPhut >= 390 && tongPhut <= 410) {
+    loaiChuan = "DI_LE";
+    thongBaoLoai = "Đi lễ";
+  } else if (tongPhut >= 555 && tongPhut <= 570) {
+    loaiChuan = "HOC_GIAO_LY";
+    thongBaoLoai = "Học giáo lý";
+  } else {
+    throw new Error(`Ngoài khung giờ điểm danh: Đi lễ 06:30–06:50; Học giáo lý 09:15–09:30 (giờ hiện tại ${bayGioVN}).`);
+  }
+
+  await updateDoc(
+    tvRef,
+    loaiChuan === "DI_LE"
+      ? { ngay_di_le: arrayUnion(ngayDiemDanh) }
+      : { ngay_co_mat: arrayUnion(ngayDiemDanh) }
+  );
+
+  await setDoc(doc(db, "lich_su_diem_danh", `${loaiChuan}_${ngayDiemDanh}_${ma}`), {
     ngay: ngayDiemDanh,
     ma_so: ma,
+    loai: loaiChuan,
     vai_tro: thanhVien.vai_tro || "TN",
     ho_ten: `${thanhVien.ten_thanh || ""} ${thanhVien.ho_ten}`.trim(),
     ma_lop: thanhVien.ma_lop || thanhVien.lop_phu_trach || "",
     nguoi_quet: nguoiQuet,
+    ghi_chu: `${bayGioVN} - ${thongBaoLoai}`,
     thoi_gian: new Date().toISOString()
   });
 
-  return thanhVien;
+  return {
+    ...thanhVien,
+    loaiDiemDanh: loaiChuan,
+    thongBaoLoai,
+    gioQuet: bayGioVN
+  };
 }
