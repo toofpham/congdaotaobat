@@ -2304,12 +2304,12 @@ input[type="file"].form-input::file-selector-button:hover {
         left: 12px;
         right: 12px;
         bottom: calc(8px + env(safe-area-inset-bottom));
-        height: 66px;
+        height: 58px;
         align-items: stretch;
-        gap: 4px;
-        padding: 6px 8px;
+        gap: 3px;
+        padding: 4px 6px;
         border: none;
-        border-radius: 24px;
+        border-radius: 20px;
         background-color: var(--card-bg);
         background-color: color-mix(in srgb, var(--card-bg) 92%, transparent);
         box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
@@ -2320,19 +2320,19 @@ input[type="file"].form-input::file-selector-button:hover {
     .mobile-nav-item {
         min-width: 0;
         height: auto;
-        gap: 3px;
-        padding: 3px 2px;
-        border-radius: 14px;
-        font-size: 10px;
+        gap: 0;
+        padding: 4px 2px;
+        border-radius: 12px;
+        font-size: 0;
     }
 
     .mobile-nav-item i {
         display: grid;
-        width: 46px;
-        height: 28px;
+        width: 40px;
+        height: 40px;
         place-items: center;
         border-radius: 999px;
-        font-size: 18px;
+        font-size: 17px;
     }
 
     .mobile-nav-item.active {

@@ -283,6 +283,7 @@ export default function Layout() {
           <Link
             to="/admin"
             className={`mobile-nav-item ${location.pathname === "/admin" ? "active" : ""}`}
+            title="Excel & DS"
           >
             <i className="fa-solid fa-file-excel"></i>
             <span>Excel & DS</span>
@@ -290,6 +291,7 @@ export default function Layout() {
           <Link
             to="/admin/diem-danh"
             className={`mobile-nav-item ${location.pathname === "/admin/diem-danh" ? "active" : ""}`}
+            title="Quét QR"
           >
             <i className="fa-solid fa-qrcode"></i>
             <span>Quét QR</span>
@@ -297,6 +299,7 @@ export default function Layout() {
           <Link
             to="/admin/in-qr"
             className={`mobile-nav-item ${location.pathname === "/admin/in-qr" ? "active" : ""}`}
+            title="In Thẻ QR"
           >
             <i className="fa-solid fa-id-card"></i>
             <span>In Thẻ QR</span>
@@ -304,6 +307,7 @@ export default function Layout() {
           <Link
             to="/admin/cau-hinh-web"
             className={`mobile-nav-item ${location.pathname === "/admin/cau-hinh-web" ? "active" : ""}`}
+            title="Logo web"
           >
             <i className="fa-solid fa-paintbrush"></i>
             <span>Logo web</span>
@@ -311,6 +315,7 @@ export default function Layout() {
           <Link
             to="/admin/lich-nam"
             className={`mobile-nav-item ${location.pathname === "/admin/lich-nam" ? "active" : ""}`}
+            title="Lịch Năm"
           >
             <i className="fa-solid fa-calendar-days"></i>
             <span>Lịch Năm</span>
@@ -318,6 +323,7 @@ export default function Layout() {
           <Link
             to="/admin/may-chieu"
             className={`mobile-nav-item ${location.pathname === "/admin/may-chieu" ? "active" : ""}`}
+            title="Máy Chiếu"
           >
             <i className="fa-solid fa-video"></i>
             <span>Máy Chiếu</span>
@@ -331,6 +337,7 @@ export default function Layout() {
           <Link
             to="/giao-ly-vien"
             className={`mobile-nav-item ${location.pathname === "/giao-ly-vien" ? "active" : ""}`}
+            title="Hồ Sơ"
           >
             <i className="fa-solid fa-user-check"></i>
             <span>Hồ Sơ</span>
@@ -338,6 +345,7 @@ export default function Layout() {
           <Link
             to="/giao-ly-vien/lop"
             className={`mobile-nav-item ${location.pathname === "/giao-ly-vien/lop" ? "active" : ""}`}
+            title="Lớp Học"
           >
             <i className="fa-solid fa-chalkboard-user"></i>
             <span>Lớp Học</span>
@@ -345,6 +353,7 @@ export default function Layout() {
           <Link
             to="/giao-ly-vien/diem-danh"
             className={`mobile-nav-item ${location.pathname === "/giao-ly-vien/diem-danh" ? "active" : ""}`}
+            title="Quét QR"
           >
             <i className="fa-solid fa-qrcode"></i>
             <span>Quét QR</span>
@@ -352,6 +361,7 @@ export default function Layout() {
           <Link
             to="/giao-ly-vien/may-chieu"
             className={`mobile-nav-item ${location.pathname === "/giao-ly-vien/may-chieu" ? "active" : ""}`}
+            title="Máy Chiếu"
           >
             <i className="fa-solid fa-video"></i>
             <span>Máy Chiếu</span>
