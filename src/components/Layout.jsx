@@ -85,6 +85,7 @@ export default function Layout() {
     (session?.role === "ADMIN" ? "AD" : "TN");
   const [installPrompt, setInstallPrompt] = useState(null);
   const [showInstallGuide, setShowInstallGuide] = useState(false);
+  const [isHeaderScrolled, setIsHeaderScrolled] = useState(false);
 
   useEffect(() => {
     const handleBeforeInstallPrompt = (event) => {
@@ -106,6 +107,13 @@ export default function Layout() {
   useEffect(() => {
     document.documentElement.classList.remove("dark-mode");
     localStorage.removeItem("cdt_theme");
+  }, []);
+
+  useEffect(() => {
+    const handleScroll = () => setIsHeaderScrolled(window.scrollY > 8);
+    handleScroll();
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
   const handleLogout = () => {
@@ -207,14 +215,16 @@ export default function Layout() {
         )}
 
         {session && (
-          <header className="header">
-            {session.role === "TN" && <div className="desktop-header-brand">
-              <img src={logoUrl} alt="Logo Xứ Đoàn" />
-              <div>
-                <div className="desktop-brand-title">{websiteConfig.ten_xu_doan}</div>
-                <div className="desktop-brand-sub">{websiteConfig.ten_giao_xu}</div>
+          <header className={`header ${isHeaderScrolled ? "header-scrolled" : ""}`}>
+            {session.role === "TN" && (
+              <div className="desktop-header-brand">
+                <img src={logoUrl} alt="Logo Xứ Đoàn" />
+                <div>
+                  <div className="desktop-brand-title">{websiteConfig.ten_xu_doan}</div>
+                  <div className="desktop-brand-sub">{websiteConfig.ten_giao_xu}</div>
+                </div>
               </div>
-            </div>}
+            )}
 
             {/* TRÊN ĐIỆN THOẠI: HIỆN LOGO + TÊN XỨ ĐOÀN */}
             <div className="mobile-header-brand">
