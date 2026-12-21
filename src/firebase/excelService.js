@@ -20,6 +20,60 @@ const chuanHoaKey = (str) =>
     .toUpperCase()
     .replace(/\s+/g, " ");
 
+const mauNhapExcel = {
+  TN: {
+    tenFile: "Mau_Nhap_Danh_Sach_Thieu_Nhi.xlsx",
+    tenSheet: "DANH SÁCH",
+    headers: [
+      "MÃ SỐ",
+      "TÊN THÁNH",
+      "HỌ VÀ TÊN",
+      "NGÀY SINH",
+      "GIỚI TÍNH",
+      "TÊN THÁNH CHA",
+      "HỌ VÀ TÊN CHA",
+      "SĐT CHA",
+      "TÊN THÁNH MẸ",
+      "HỌ VÀ TÊN MẸ",
+      "SĐT MẸ",
+      "ĐỊA CHỈ",
+      "GHI CHÚ"
+    ]
+  },
+  GLV: {
+    tenFile: "Mau_Nhap_Danh_Sach_GLV.xlsx",
+    tenSheet: "GIAO LY VIEN",
+    headers: [
+      "MÃ SỐ",
+      "TÊN THÁNH",
+      "HỌ VÀ TÊN",
+      "NGÀY SINH",
+      "GIỚI TÍNH",
+      "LỚP PHỤ TRÁCH",
+      "MÃ XÁC NHẬN",
+      "SĐT"
+    ]
+  },
+  DIEM: {
+    tenFile: "Mau_Nhap_Bang_Diem.xlsx",
+    tenSheet: "BẢNG ĐIỂM",
+    headers: ["MÃ SỐ", "GK1", "CK1", "GK2", "CK2"]
+  }
+};
+
+export function taiMauNhapExcel(loai) {
+  const mau = mauNhapExcel[loai];
+  if (!mau) throw new Error("Không tìm thấy mẫu Excel phù hợp.");
+
+  const workbook = XLSX.utils.book_new();
+  const worksheet = XLSX.utils.aoa_to_sheet([mau.headers]);
+  worksheet["!cols"] = mau.headers.map((header) => ({
+    wch: Math.max(header.length + 4, 16)
+  }));
+  XLSX.utils.book_append_sheet(workbook, worksheet, mau.tenSheet);
+  XLSX.writeFile(workbook, mau.tenFile);
+}
+
 // Bù lại số 0 ở đầu nếu Excel tự động cắt mất (VD: 31001 -> 031001)
 const chuanHoaMaSo6KyTu = (rawMa) => {
   const s = String(rawMa || "").trim().toUpperCase();

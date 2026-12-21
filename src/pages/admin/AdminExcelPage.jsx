@@ -6,7 +6,8 @@ import {
   importExcelDiem,
   exportExcelDanhSachVaDiem,
   layDanhSachInQR,
-  xoaTatCaThanhVien
+  xoaTatCaThanhVien,
+  taiMauNhapExcel
 } from "../../firebase/excelService";
 import { chuanHoaDanhSachLop } from "../../utils/danhSachLop";
 import { tinhDiemTongKet } from "../../utils/diemSo";
@@ -78,6 +79,14 @@ export default function AdminExcelPage() {
     } finally {
       setLoading(false);
       e.target.value = "";
+    }
+  };
+
+  const handleTaiMauExcel = (loai) => {
+    try {
+      taiMauNhapExcel(loai);
+    } catch (err) {
+      Swal.fire("Không thể tải mẫu Excel", err.message, "error");
     }
   };
 
@@ -243,7 +252,11 @@ export default function AdminExcelPage() {
               <i className="fa-solid fa-children" style={{ color: "var(--primary-color)", marginRight: "6px" }}></i>
               1. Tệp Danh Sách Thiếu Nhi
             </div>
-            <p className="text-secondary" style={{ fontSize: "12px", marginBottom: "10px" }}>Mỗi lớp là 1 Sheet riêng.</p>
+            <p className="text-secondary" style={{ fontSize: "12px", marginBottom: "10px" }}>Mẫu để tên sheet chung; đổi tên sheet theo lớp khi nhập, mỗi lớp là 1 sheet riêng.</p>
+            <button type="button" className="btn-submit" style={{ marginBottom: "10px" }} onClick={() => handleTaiMauExcel("TN")}>
+              <i className="fa-solid fa-download" style={{ marginRight: "6px" }}></i>
+              Tải mẫu Thiếu nhi
+            </button>
             <input type="file" accept=".xlsx, .xls" className="form-input" disabled={loading} onChange={(e) => handleUploadExcel(e, "TN")} />
           </div>
 
@@ -253,6 +266,10 @@ export default function AdminExcelPage() {
               2. Tệp Giáo Lý Viên
             </div>
             <p className="text-secondary" style={{ fontSize: "12px", marginBottom: "10px" }}>Cấp mã 6 số & mã xác nhận lớp.</p>
+            <button type="button" className="btn-submit" style={{ marginBottom: "10px" }} onClick={() => handleTaiMauExcel("GLV")}>
+              <i className="fa-solid fa-download" style={{ marginRight: "6px" }}></i>
+              Tải mẫu GLV
+            </button>
             <input type="file" accept=".xlsx, .xls" className="form-input" disabled={loading} onChange={(e) => handleUploadExcel(e, "GLV")} />
           </div>
 
@@ -262,6 +279,10 @@ export default function AdminExcelPage() {
               3. Tệp Bảng Điểm
             </div>
             <p className="text-secondary" style={{ fontSize: "12px", marginBottom: "10px" }}>Cập nhật GK1, CK1, GK2, CK2.</p>
+            <button type="button" className="btn-submit" style={{ marginBottom: "10px" }} onClick={() => handleTaiMauExcel("DIEM")}>
+              <i className="fa-solid fa-download" style={{ marginRight: "6px" }}></i>
+              Tải mẫu Bảng điểm
+            </button>
             <input type="file" accept=".xlsx, .xls" className="form-input" disabled={loading} onChange={(e) => handleUploadExcel(e, "DIEM")} />
           </div>
 
