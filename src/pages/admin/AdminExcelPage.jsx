@@ -11,10 +11,12 @@ import {
 } from "../../firebase/excelService";
 import { chuanHoaDanhSachLop } from "../../utils/danhSachLop";
 import { tinhDiemTongKet } from "../../utils/diemSo";
+import { useWebsiteBranding } from "../../context/WebsiteBrandingContext";
 
 const chuanHoaVaiTro = (vaiTro) => String(vaiTro || "").trim().toUpperCase();
 
 export default function AdminExcelPage() {
+  const { websiteConfig } = useWebsiteBranding();
   const [loading, setLoading] = useState(false);
   const [tuDongXoaCu, setTuDongXoaCu] = useState(false);
   const [dsThanhVien, setDsThanhVien] = useState([]);
@@ -168,7 +170,7 @@ export default function AdminExcelPage() {
             <div className="banner-meta">
               <span>Niên khóa: <b>2026 - 2027</b></span>
               <span>•</span>
-              <span>Xứ Đoàn Các Thánh Tử Đạo Việt Nam</span>
+              <span>{websiteConfig.ten_xu_doan}</span>
             </div>
           </div>
         </div>

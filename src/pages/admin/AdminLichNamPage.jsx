@@ -50,7 +50,7 @@ export default function AdminLichNamPage() {
         ngay_bat_dau: ngayBatDau,
         ngay_ket_thuc: ngayKetThuc,
         ngay_nghi_le: ngayNghiLe
-      });
+      }, { merge: true });
       Swal.fire("Đã lưu!", `Cập nhật lịch năm học ${namHocId} thành công!`, "success");
     } catch (err) {
       Swal.fire("Lỗi", err.message, "error");

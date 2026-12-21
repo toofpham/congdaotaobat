@@ -8,6 +8,7 @@ import GlvLopPhuTrachPage from "./pages/glv/GlvLopPhuTrachPage";
 import AdminExcelPage from "./pages/admin/AdminExcelPage";
 import AdminQuetQRPage from "./pages/admin/AdminQuetQRPage";
 import AdminInQRPage from "./pages/admin/AdminInQRPage";
+import AdminCauHinhWebPage from "./pages/admin/AdminCauHinhWebPage";
 import AdminLichNamPage from "./pages/admin/AdminLichNamPage";
 import AdminMayChieuPage from "./pages/admin/AdminMayChieuPage";
 import GlvMayChieuPage from "./pages/glv/GlvMayChieuPage";
@@ -107,7 +108,7 @@ export default function App() {
             }
           />
 
-          {/* 4 TRANG ADMIN */}
+          {/* CÁC TRANG ADMIN */}
           <Route
             path="/admin"
             element={
@@ -129,6 +130,14 @@ export default function App() {
             element={
               <ProtectedRoute allowRole="ADMIN">
                 <AdminInQRPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/cau-hinh-web"
+            element={
+              <ProtectedRoute allowRole="ADMIN">
+                <AdminCauHinhWebPage />
               </ProtectedRoute>
             }
           />

@@ -2,9 +2,11 @@ import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Swal from "sweetalert2";
 import { kiemTraLoaiMa, xacThucBangMa } from "../firebase/dbService";
+import { useWebsiteBranding } from "../context/WebsiteBrandingContext";
 
 export default function TrangNhapMa() {
   const navigate = useNavigate();
+  const { logoUrl, websiteConfig } = useWebsiteBranding();
   const [maCaNhan, setMaCaNhan] = useState("");
   const [maLop2, setMaLop2] = useState("");
   const [loaiTaiKhoan, setLoaiTaiKhoan] = useState(null); // null | "GLV" | "ADMIN"
@@ -49,12 +51,12 @@ export default function TrangNhapMa() {
   return (
     <div className="login-wrapper">
       <div className="login-header">
-        <img className="login-logo" src="/logo.png" alt="Logo Xứ Đoàn" />
+        <img className="login-logo" src={logoUrl} alt="Logo Xứ Đoàn" />
         <div className="login-org-name">
-          XỨ ĐOÀN CÁC THÁNH TỬ ĐẠO VIỆT NAM
-          <span>GIÁO XỨ BÌNH AN THƯỢNG</span>
+          {websiteConfig.ten_xu_doan}
+          <span>{websiteConfig.ten_giao_xu}</span>
         </div>
-        <p className="login-subtitle">Cổng Tra Cứu Điểm Danh & Học Tập Thiếu Nhi</p>
+        <p className="login-subtitle">{websiteConfig.mo_ta_trang_nhap}</p>
       </div>
 
       <div className="form-card">

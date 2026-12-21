@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { Outlet, Link, useNavigate, useLocation } from "react-router-dom";
 import { getMemberAvatarText } from "./MemberProfileBanner";
+import { useWebsiteBranding } from "../context/WebsiteBrandingContext";
 
 function congNgayUTC(ngay, soNgay) {
   return new Date(ngay.getTime() + soNgay * 24 * 60 * 60 * 1000);
@@ -61,6 +62,7 @@ function layMuaPhungVu() {
 export default function Layout() {
   const navigate = useNavigate();
   const location = useLocation();
+  const { logoUrl, websiteConfig } = useWebsiteBranding();
   const muaPhungVu = layMuaPhungVu();
   const session = (() => {
     try {
@@ -125,11 +127,11 @@ export default function Layout() {
     <div className={`liturgical-theme-${muaPhungVu.id}`}>
       {hasSidebar && (
         <aside className="sidebar">
-          <div className="sidebar-brand" title="Xứ Đoàn Các Thánh Tử Đạo Việt Nam">
-            <img src="/logo.png" alt="Logo Xứ Đoàn" />
+          <div className="sidebar-brand" title={websiteConfig.ten_xu_doan}>
+            <img src={logoUrl} alt="Logo Xứ Đoàn" />
             <div>
-              <div className="sidebar-brand-title">XỨ ĐOÀN CÁC THÁNH TỬ ĐẠO VIỆT NAM</div>
-              <div className="sidebar-brand-sub">GIÁO XỨ BÌNH AN THƯỢNG</div>
+              <div className="sidebar-brand-title">{websiteConfig.ten_xu_doan}</div>
+              <div className="sidebar-brand-sub">{websiteConfig.ten_giao_xu}</div>
             </div>
           </div>
 
@@ -149,14 +151,18 @@ export default function Layout() {
                   <i className="fa-solid fa-id-card nav-icon" aria-hidden="true"></i>
                   <span>Tạo & In thẻ QR</span>
                 </Link>
-                <div className="nav-group-label">CẤU HÌNH HỆ THỐNG</div>
-                <Link to="/admin/lich-nam" title="Lịch năm học" className={`nav-item ${location.pathname === "/admin/lich-nam" ? "active" : ""}`}>
-                  <i className="fa-solid fa-calendar-days nav-icon" aria-hidden="true"></i>
-                  <span>Lịch năm học</span>
-                </Link>
                 <Link to="/admin/may-chieu" title="Lịch máy chiếu" className={`nav-item ${location.pathname === "/admin/may-chieu" ? "active" : ""}`}>
                   <i className="fa-solid fa-video nav-icon" aria-hidden="true"></i>
                   <span>Lịch máy chiếu</span>
+                </Link>
+                <div className="nav-group-label">CẤU HÌNH HỆ THỐNG</div>
+                <Link to="/admin/cau-hinh-web" title="Cấu hình website" className={`nav-item ${location.pathname === "/admin/cau-hinh-web" ? "active" : ""}`}>
+                  <i className="fa-solid fa-paintbrush nav-icon" aria-hidden="true"></i>
+                  <span>Cấu hình website</span>
+                </Link>
+                <Link to="/admin/lich-nam" title="Lịch năm học" className={`nav-item ${location.pathname === "/admin/lich-nam" ? "active" : ""}`}>
+                  <i className="fa-solid fa-calendar-days nav-icon" aria-hidden="true"></i>
+                  <span>Lịch năm học</span>
                 </Link>
               </>
             )}
@@ -203,19 +209,19 @@ export default function Layout() {
         {session && (
           <header className="header">
             {session.role === "TN" && <div className="desktop-header-brand">
-              <img src="/logo.png" alt="Logo Xứ Đoàn" />
+              <img src={logoUrl} alt="Logo Xứ Đoàn" />
               <div>
-                <div className="desktop-brand-title">XỨ ĐOÀN CÁC THÁNH TỬ ĐẠO VIỆT NAM</div>
-                <div className="desktop-brand-sub">GIÁO XỨ BÌNH AN THƯỢNG</div>
+                <div className="desktop-brand-title">{websiteConfig.ten_xu_doan}</div>
+                <div className="desktop-brand-sub">{websiteConfig.ten_giao_xu}</div>
               </div>
             </div>}
 
             {/* TRÊN ĐIỆN THOẠI: HIỆN LOGO + TÊN XỨ ĐOÀN */}
             <div className="mobile-header-brand">
-              <img src="/logo.png" alt="Logo Xứ Đoàn" />
+              <img src={logoUrl} alt="Logo Xứ Đoàn" />
               <div>
-                <div className="mobile-brand-title">XỨ ĐOÀN CÁC THÁNH TỬ ĐẠO VIỆT NAM</div>
-                <div className="mobile-brand-sub">GIÁO XỨ BÌNH AN THƯỢNG</div>
+                <div className="mobile-brand-title">{websiteConfig.ten_xu_doan}</div>
+                <div className="mobile-brand-sub">{websiteConfig.ten_giao_xu}</div>
               </div>
             </div>
 
@@ -261,6 +267,13 @@ export default function Layout() {
             <Outlet />
           </div>
         </main>
+        {(websiteConfig.dien_thoai || websiteConfig.email) && (
+          <footer className="website-contact-footer no-print">
+            <span>Liên hệ:</span>
+            {websiteConfig.dien_thoai && <a href={`tel:${websiteConfig.dien_thoai}`}>{websiteConfig.dien_thoai}</a>}
+            {websiteConfig.email && <a href={`mailto:${websiteConfig.email}`}>{websiteConfig.email}</a>}
+          </footer>
+        )}
 
       </div>
 
@@ -287,6 +300,13 @@ export default function Layout() {
           >
             <i className="fa-solid fa-id-card"></i>
             <span>In Thẻ QR</span>
+          </Link>
+          <Link
+            to="/admin/cau-hinh-web"
+            className={`mobile-nav-item ${location.pathname === "/admin/cau-hinh-web" ? "active" : ""}`}
+          >
+            <i className="fa-solid fa-paintbrush"></i>
+            <span>Logo web</span>
           </Link>
           <Link
             to="/admin/lich-nam"
